@@ -128,6 +128,18 @@ struct Surface {
         PointF pts[]={{x,y},{x+size*.85f,y+size/2},{x,y+size}};
         g.FillPolygon(&b,pts,3);
     }
+    void star(float x,float y,float r,int col,bool filled){
+        Graphics g(dc);g.SetSmoothingMode(SmoothingModeAntiAlias);g.ScaleTransform((float)z,(float)z);
+        PointF points[10];
+        for(int i=0;i<10;++i){
+            double angle=pi*(i*.2-.5);
+            double radius=i%2?r*.5:r;
+            points[i]=PointF(float(x+std::cos(angle)*radius),float(y+std::sin(angle)*radius));
+        }
+        Color color(0xff000000u|col);
+        if(filled){SolidBrush b(color);g.FillPolygon(&b,points,10);}
+        Pen p(color,1.45f);p.SetLineJoin(LineJoinRound);g.DrawPolygon(&p,points,10);
+    }
     void dial(int i,int x,int y,double fraction){
         art(Track,x-105,y-105,210,210);
         if(fraction<=0)return;

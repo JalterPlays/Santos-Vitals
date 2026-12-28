@@ -3,17 +3,20 @@ Santos Vitals for Windows 10/11 (x64)
 
 Double-click SantosVitals.exe. There is no installer or browser to set up.
 
-1. Set Hunger and Thirst to the number of minutes between reminders (1 to
-   999). Click a number and type, use the arrow keys, or use + and -.
-   Press Enter to save an edit or Escape to cancel it.
+1. Hunger and Thirst each start at 120 minutes. Click a number and type
+   1 to 999, use the arrow keys, or use + and -. Enter applies the edit.
+   Escape cancels it. These edits restart only the selected countdown.
+   The +5 min and +10 min shortcuts extend the interval AND the time
+   remaining, even when paused. They dim if the result would exceed 999.
+   Click Set default beneath either interval to keep it. A filled star
+   shows its saved value. Reopening the app loads both saved defaults.
 2. Use Test reminder to check the sound and pop-up. Switch either one off
    if desired. At least one alert method stays enabled.
 3. Click Start session and minimize the window. Closing it ends the session.
    Open the same executable again to bring a minimized window back.
 4. Each timer repeats independently. If both are due, you get a single
-   combined alert. Pause freezes the remaining time. Reset restores both
-   full intervals and stops the session. Editing a length restarts only
-   that timer.
+   combined alert. Pause freezes the remaining time. Reset stops the
+   session and restores each timer's saved default.
 5. Use Motion to turn off dashboard and pop-up animations. The switch
    follows Windows when system animations are disabled. Minimizing the
    app stops dashboard animation and keeps your timers running.
@@ -42,6 +45,10 @@ Click Check for updates to install a newer stable Windows version from
 https://github.com/JalterPlays/Santos-Vitals/releases. The app checks
 only when clicked. It verifies the file, updates the EXE in place and
 reopens with the current countdowns. Keep the EXE in a writable folder.
+
+On upgrade, the old 30-minute food and 15-minute drink presets become
+120 minutes. Other saved lengths become your new defaults. Active and
+paused sessions retain their current timing until reset or closed.
 
 A backup named like SantosVitals.exe.v1.2.0.12345678.bak stays beside
 the app. You can remove old backups after confirming the update works.

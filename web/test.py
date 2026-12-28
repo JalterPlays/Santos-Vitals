@@ -53,13 +53,43 @@ def test_web():
             field.fill(str(minutes))
             field.press('Enter')
 
-        assert clocks() == ['30:00', '15:00']
+        assert clocks() == ['120:00', '120:00']
         assert find('.item').evaluate_all('items => items.every(el => el.naturalWidth > 0)')
         assert find('#bell').evaluate('el => el.duration') == 1.8
         assert page.evaluate('document.getAnimations().length') > 0
 
         click('#motion')
         assert not checked('#motion') and page.evaluate('document.getAnimations().length') == 0
+        hunger = 'article:first-child .shortcuts '
+        thirst = 'article:last-child .shortcuts '
+        five, ten = 'button:first-child', 'button:nth-child(2)'
+        assert find(hunger + '.save').is_disabled() and find(thirst + '.save').is_disabled()
+        click(hunger + five)
+        click(thirst + ten)
+        assert clocks() == ['125:00', '130:00']
+        click(hunger + '.save')
+        assert find(hunger + '.save').is_disabled() and find(thirst + '.save').is_enabled()
+        page.reload()
+        assert clocks() == ['125:00', '120:00']
+        find('input').nth(1).fill('45')
+        click(thirst + '.save')
+        click('#start')
+        advance(37400)
+        click(hunger + ten)
+        assert clocks() == ['134:23', '44:23']
+        click('#start')
+        click(thirst + five)
+        advance(60000)
+        assert clocks() == ['134:23', '49:23']
+        click('#start')
+        advance(23000)
+        assert clocks() == ['134:00', '49:00']
+        click('#reset')
+        assert clocks() == ['125:00', '45:00']
+        edit(0, 994)
+        assert find(hunger + five).is_enabled() and find(hunger + ten).is_disabled()
+        click(hunger + five)
+        assert clocks()[0] == '999:00' and find(hunger + five).is_disabled()
         edit(0, 0)
         edit(1, 1245)
         assert clocks() == ['01:00', '999:00']
@@ -84,7 +114,7 @@ def test_web():
         assert clocks() == ['00:55', '90:00']
 
         click('#reset')
-        assert not find('#toast').is_visible() and clocks() == ['01:00', '90:00']
+        assert not find('#toast').is_visible() and clocks() == ['125:00', '45:00']
         click('article:first-child .switch')
         click('#test')
         assert find('#message').text_content() == 'Time to drink!'
@@ -98,7 +128,7 @@ def test_web():
         assert not checked('#chime') and not checked('#motion')
         assert clocks() == ['OFF', 'OFF'] and find('#start').is_disabled()
         click('article:last-child .switch')
-        assert clocks() == ['OFF', '90:00']
+        assert clocks() == ['OFF', '45:00']
 
         click('#motion')
         page.emulate_media(reduced_motion='reduce')
@@ -121,10 +151,21 @@ def test_web():
         for width in (320, 360, 385, 412, 555, 561, 580, 587, 631, 696, 706, 769, 925, 1920):
             page.set_viewport_size({'width': width, 'height': 820})
             assert page.evaluate("""() => {
-                const controls = document.querySelectorAll('button,.interval,header,.step,.pref,.options,.session,footer')
+                const controls = document.querySelectorAll('button,.interval,header,.step,.shortcuts,.pref,.options,.session,footer')
                 return document.body.scrollWidth <= innerWidth &&
                   [...controls].every(el => el.scrollWidth <= el.offsetWidth + 1)
             }"""), width
+        page.evaluate("""() => {
+            localStorage.clear()
+            localStorage.setItem('Food', '30')
+            localStorage.setItem('Drink', '77')
+        }""")
+        page.reload()
+        assert clocks() == ['120:00', '77:00']
+        edit(0, 30)
+        click(hunger + '.save')
+        page.reload()
+        assert clocks() == ['30:00', '77:00']
         assert not errors, errors
         browser.close()
 

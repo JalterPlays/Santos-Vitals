@@ -86,15 +86,15 @@ function map(tint){
 }
 for(let i=0;i<2;i++){
   const tint=i?blue:orange;
-  asset('panel'+i,340,282,()=>{
+  asset('panel'+i,340,326,()=>{
     c.save();
-    rect(.5,.5,339,281,16,gradient(0,0,0,282,'#1b1e2a','#131722','#151923'));
+    rect(.5,.5,339,325,16,gradient(0,0,0,282,'#1b1e2a','#131722','#151923'));
     c.clip();glow(10,-40,244,tint+'1e');
     if(i){c.save();c.translate(340,0);c.scale(-1,1);}
     map(tint); if(i)c.restore();
-    c.fillStyle=gradient(0,181,0,230,'#15192300','#151923ff');c.fillRect(0,181,340,101);
+    c.fillStyle=gradient(0,181,0,230,'#15192300','#151923ff');c.fillRect(0,181,340,145);
     c.restore();
-    rect(.5,.5,339,281,16,null,gradient(0,0,300,231,tint+'80','#454451','#323746'));
+    rect(.5,.5,339,325,16,null,gradient(0,0,300,231,tint+'80','#454451','#323746'));
     path('M18 218.5 H322',null,'#313643');
     for(let k=0;k<2;k++)path('M'+(17+k*6)+' 34l5 -14h3.8l-5 14Z',tint);
   });

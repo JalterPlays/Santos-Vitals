@@ -20,25 +20,30 @@ using namespace Gdiplus;
 
 namespace {
 constexpr wchar_t mainClass[] = L"SantosVitals.Desktop.10", alertClass[] = L"SantosVitals.Alert.10";
-constexpr int W=744, H=676, PopW=365, PopH=100;
+constexpr int W=744, H=720, PopW=365, PopH=100;
 constexpr DWORD style=WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX|WS_CLIPCHILDREN;
-enum Control {FoodOn=1,FoodDown,FoodEdit,FoodUp,DrinkOn,DrinkDown,DrinkEdit,DrinkUp,
+enum Control {FoodOn=1,FoodDown,FoodEdit,FoodUp,FoodFive,FoodTen,FoodDefault,
+              DrinkOn,DrinkDown,DrinkEdit,DrinkUp,DrinkFive,DrinkTen,DrinkDefault,
               Start,Reset,Chime,Popup,Motion,Test,Check,Count};
 constexpr int bg=0x0b0e15, card=0x151923, edge=0x32394a, ink=0xf4f6fb, muted=0xaab2c5,
               mint=0x60f2c6, orange=0xffa74d, blue=0x49ceff, accent=0xd4daea, well=0x0d111a;
 constexpr int baseX(int i) {return 24+356*i;}
-constexpr int cardTop=193,dialY=cardTop+134;
+constexpr int cardTop=193,cardHeight=326,dialY=cardTop+134;
 struct Box {int x,y,w,h;};
 struct ControlInfo {Box box;const wchar_t* name;};
 constexpr ControlInfo info[Count]={
     {{},L""},
     {{302,208,44,24},L"Hunger reminders"},{{168,425,34,34},L"Decrease food interval"},
     {{205,428,46,28},L"Food minutes"},{{306,425,34,34},L"Increase food interval"},
+    {{42,473,74,34},L"Add 5 minutes to hunger"},{{124,473,80,34},L"Add 10 minutes to hunger"},
+    {{212,473,134,34},L"Set hunger default"},
     {{658,208,44,24},L"Thirst reminders"},{{524,425,34,34},L"Decrease drink interval"},
     {{561,428,46,28},L"Drink minutes"},{{662,425,34,34},L"Increase drink interval"},
-    {{24,491,506,56},L"Start session"},{{544,491,176,56},L"Reset"},
-    {{128,582,44,24},L"Chime"},{{300,582,44,24},L"Pop-up"},{{466,582,44,24},L"Motion"},
-    {{548,575,154,38},L"Test reminder"},{{536,633,184,34},L"Check for updates"}
+    {{398,473,74,34},L"Add 5 minutes to thirst"},{{480,473,80,34},L"Add 10 minutes to thirst"},
+    {{568,473,134,34},L"Set thirst default"},
+    {{24,535,506,56},L"Start session"},{{544,535,176,56},L"Reset"},
+    {{128,626,44,24},L"Chime"},{{300,626,44,24},L"Pop-up"},{{466,626,44,24},L"Motion"},
+    {{548,619,154,38},L"Test reminder"},{{536,677,184,34},L"Check for updates"}
 };
 HINSTANCE instance;
 HWND mainWin, toast, controls[Count]{};
@@ -49,13 +54,16 @@ HANDLE fonts[4]{};
 Session session;
 std::shared_ptr<update::Job> checking;
 update::Stage lastStage=update::Stage::Checking;
-const wchar_t* updateMessage=nullptr;
+std::wstring updateMessage;
+Ms clearMessageAt=0;
 int messageColor=muted;
 const std::wstring versionLabel=[](){
     std::string label="Santos Vitals  v" SV_VERSION;
     return std::wstring(label.begin(),label.end());
 }();
 bool soundOn=true,popupOn=true,motionOn=true,systemMotion=true;
+bool legacyIntervals=false;
+constexpr const wchar_t* defaultKeys[]={L"FoodDefaultMinutes",L"DrinkDefaultMinutes"};
 int toastMask, hoverId;
 double zoom=1, toastZoom=1;
 wchar_t settings[MAX_PATH]{};
@@ -82,8 +90,14 @@ void loadSettings(){
         GetFileAttributesW(legacy)!=INVALID_FILE_ATTRIBUTES;
     const wchar_t* source=migrate?legacy:settings;
     auto get=[source](const wchar_t* key,int def) {return (int)GetPrivateProfileIntW(L"Reminders",key,def,source);};
-    session.setMinutes(0,get(L"FoodMinutes",30),0);
-    session.setMinutes(1,get(L"DrinkMinutes",15),0);
+    // Keep current intervals for a live updater handoff. A normal launch uses defaults.
+    for(int i=0;i<2;++i){
+        int current=get(i?L"DrinkMinutes":L"FoodMinutes",initialMinutes);
+        int saved=get(defaultKeys[i],0);
+        legacyIntervals|=saved==0;
+        session.timers[i].defaultMinutes=savedInterval(saved,current,i?15:30);
+        session.setMinutes(i,current,0);
+    }
     session.timers[0].enabled=get(L"Food",1)!=0;
     session.timers[1].enabled=get(L"Drink",1)!=0;
     motionOn=get(L"Motion",1)!=0;
@@ -92,12 +106,13 @@ void loadSettings(){
     if(!soundOn&&!popupOn) popupOn=true;
     if(migrate)saveSettings();
 }
+bool put(const wchar_t* key,int n){
+    wchar_t value[16];swprintf(value,16,L"%d",n);
+    return settings[0] && WritePrivateProfileStringW(L"Reminders",key,value,settings);
+}
 void saveSettings(){
     if(!settings[0]) return;
-    auto put=[](const wchar_t* key,int n) {
-        wchar_t value[16]; swprintf(value,16,L"%d",n);
-        WritePrivateProfileStringW(L"Reminders",key,value,settings);
-    };
+    for(int i=0;i<2;++i)put(defaultKeys[i],session.timers[i].defaultMinutes);
     put(L"FoodMinutes",session.timers[0].minutes);
     put(L"DrinkMinutes",session.timers[1].minutes);
     put(L"Food",session.timers[0].enabled);
@@ -132,6 +147,28 @@ double displayLevel(int i,Ms t){
 void fillFrom(int i,double from){
     oldLevel[i]=from;fillStart[i]=now();
 }
+int pendingMinutes(int i){
+    auto input=controls[i?DrinkEdit:FoodEdit];
+    if(input&&input==GetFocus()){
+        wchar_t value[8]{};
+        GetWindowTextW(input,value,8);
+        if(value[0])return std::clamp(_wtoi(value),1,maxMinutes);
+    }
+    return session.timers[i].minutes;
+}
+void refreshShortcuts(int i){
+    int id=i?DrinkDefault:FoodDefault;
+    if(!controls[id])return;
+    const int mins=pendingMinutes(i),saved=session.timers[i].defaultMinutes;
+    EnableWindow(controls[i?DrinkFive:FoodFive],mins<=maxMinutes-5);
+    EnableWindow(controls[i?DrinkTen:FoodTen],mins<=maxMinutes-10);
+    wchar_t label[96]{};
+    if(mins==saved)swprintf(label,96,L"%ls default, %d minutes",i?L"Thirst":L"Hunger",saved);
+    else swprintf(label,96,L"%ls to %d minutes, currently %d",info[id].name,mins,saved);
+    SetWindowTextW(controls[id],label);
+    EnableWindow(controls[id],mins!=saved);
+    InvalidateRect(controls[id],nullptr,FALSE);
+}
 void paintButton(const DRAWITEMSTRUCT& item){
     int id=(int)item.CtlID;
     auto [x,y,w,h]=info[id].box;
@@ -163,6 +200,23 @@ void paintButton(const DRAWITEMSTRUCT& item){
         s.box(1,1+offset,w-2,h-2-offset,6,color(0x282f40));
         s.box(10,16+offset,14,2,1,ink);
         if(id==FoodUp||id==DrinkUp)s.box(16,10+offset,2,14,1,ink);
+    }else if((id>=FoodFive&&id<=FoodDefault)||(id>=DrinkFive&&id<=DrinkDefault)){
+        int i=id>=DrinkFive,tint=i?blue:orange;
+        bool disabled=item.itemState&ODS_DISABLED;
+        if(id==FoodDefault||id==DrinkDefault){
+            int saved=session.timers[i].defaultMinutes;
+            bool isDefault=pendingMinutes(i)==saved;
+            wchar_t label[28]{};
+            if(isDefault)swprintf(label,28,L"Default %d min",saved);
+            int fg=isDefault?accent:mint;
+            s.box(1,1+offset,w-2,h-2-offset,8,isDefault?0x1b2130:color(0x183332),isDefault?edge:0x337767);
+            s.star(isDefault?15:21,16.5f+offset,7,isDefault?tint:mint,isDefault);
+            s.text(isDefault?label:L"Set default",{18,offset,w-18,h},14,fg,Strong);
+        }else{
+            int back=disabled?0x191e29:color(mix(card,tint,.115));
+            s.box(1,1+offset,w-2,h-2-offset,8,back,disabled?edge:mix(card,tint,.38));
+            s.text(id==FoodFive||id==DrinkFive?L"+5 min":L"+10 min",{0,offset,w,h},16,disabled?muted:tint,Strong);
+        }
     }else if(id==Check){
         if(hot&&!checking)s.box(0,0,w,h,7,card);
         auto label=!checking?info[Check].name:
@@ -181,7 +235,7 @@ void paintButton(const DRAWITEMSTRUCT& item){
         if(!on)value=1-value;
         if(id==FoodOn||id==DrinkOn){
             int i=id==DrinkOn;
-            s.art(i?DrinkPanel:FoodPanel,baseX(i)-x,cardTop-y,340,282);
+            s.art(i?DrinkPanel:FoodPanel,baseX(i)-x,cardTop-y,340,cardHeight);
         }
         int col=id==FoodOn?orange:id==DrinkOn?blue:mint;
         s.box(1,1,w-2,h-2,11,color(mix(0x40485a,col,value)));
@@ -237,7 +291,7 @@ void paintStatic(Surface& s){
     for(int i=0;i<2;i++){
         int x=baseX(i),cx=x+170,tint=i?blue:orange;
         const auto& timer=session.timers[i];
-        s.art(i?DrinkPanel:FoodPanel,x,cardTop,340,282);
+        s.art(i?DrinkPanel:FoodPanel,x,cardTop,340,cardHeight);
         s.text(i?L"THIRST":L"HUNGER",{x+34,cardTop+5,150,41},23,timer.enabled?ink:muted,Display,DT_LEFT);
         sceneLevel[i]=displayLevel(i,t);
         s.dial(i,cx,dialY,sceneLevel[i]);
@@ -251,13 +305,13 @@ void paintStatic(Surface& s){
         s.box(x+139,cardTop+228,183,42,9,well,GetFocus()==controls[i?DrinkEdit:FoodEdit]?tint:edge);
         s.text(L"min",{x+234,cardTop+227,45,44},16,accent,Text,DT_LEFT);
     }
-    s.art(Controls,24,563,696,62);
-    s.text(L"Chime",{72,563,56,62},16,ink,Strong,DT_LEFT);
-    s.text(L"Pop-up",{237,563,63,62},16,ink,Strong,DT_LEFT);
-    s.text(L"Motion",{410,563,56,62},16,systemMotion?ink:muted,Strong,DT_LEFT);
-    s.art(Badge,26,640,20,20);
-    s.text(versionLabel.c_str(),{54,629,150,42},14,muted,Strong,DT_LEFT);
-    if(updateMessage)s.text(updateMessage,{183,629,350,42},14,messageColor,Text,DT_LEFT);
+    s.art(Controls,24,607,696,62);
+    s.text(L"Chime",{72,607,56,62},16,ink,Strong,DT_LEFT);
+    s.text(L"Pop-up",{237,607,63,62},16,ink,Strong,DT_LEFT);
+    s.text(L"Motion",{410,607,56,62},16,systemMotion?ink:muted,Strong,DT_LEFT);
+    s.art(Badge,26,684,20,20);
+    s.text(versionLabel.c_str(),{54,673,150,42},14,muted,Strong,DT_LEFT);
+    if(!updateMessage.empty())s.text(updateMessage.c_str(),{183,673,350,42},14,messageColor,Text,DT_LEFT);
 }
 
 void paintMoving(Surface& s){
@@ -369,6 +423,7 @@ void updateView(){
     SetWindowTextW(controls[Start],actionLabel());
     EnableWindow(controls[Start],session.any());
     EnableWindow(controls[Motion],systemMotion);
+    refreshShortcuts(0);refreshShortcuts(1);
     for(int id:{FoodOn,DrinkOn,Chime,Popup,Motion}){
         wchar_t desc[64];swprintf(desc,64,L"%ls %ls",info[id].name,checked(id)?L"on":L"off");
         SetWindowTextW(controls[id],id==Motion&&!systemMotion?L"Motion disabled in Windows settings":desc);
@@ -378,6 +433,7 @@ void updateView(){
 void setEdit(int i){
     wchar_t value[8];swprintf(value,8,L"%d",session.timers[i].minutes);
     SetWindowTextW(controls[i?DrinkEdit:FoodEdit],value);
+    refreshShortcuts(i);
 }
 void commit(int i){
     wchar_t value[8]{};
@@ -385,7 +441,7 @@ void commit(int i){
     int m=_wtoi(value);
     if(value[0] && m!=session.timers[i].minutes){
         sceneDirty=true;
-        fillFrom(i,displayLevel(i,now()));session.setMinutes(i,m,now());saveSettings();
+        fillFrom(i,displayLevel(i,now()));session.setMinutes(i,m,now());
         InvalidateRect(mainWin,nullptr,FALSE);
     }
     setEdit(i);
@@ -403,11 +459,12 @@ void tick(){
         }
     }
 }
-void updateFeedback(const wchar_t* message,int tint=muted){
+void updateFeedback(const std::wstring& message,int tint=muted,Ms duration=0){
     updateMessage=message;messageColor=tint;sceneDirty=true;
+    clearMessageAt=duration?now()+duration:0;
     EnableWindow(controls[Check],!checking);
     InvalidateRect(controls[Check],nullptr,FALSE);
-    RECT r=rect({24,626,W-48,50});InvalidateRect(mainWin,&r,FALSE);
+    RECT r=rect({24,670,W-48,50});InvalidateRect(mainWin,&r,FALSE);
 }
 void startCheck(){
     if(checking)return;
@@ -508,9 +565,9 @@ void configureMotion(){
     }
 }
 void command(int id){
-    int i=(id>=DrinkOn && id<=DrinkUp);
+    int i=(id>=DrinkOn && id<=DrinkDefault);
     if(id==FoodOn||id==DrinkOn||id==Chime||id==Popup||id==Motion)slideStart[id]=now();
-    if(id>=FoodOn && id<=DrinkUp)fillFrom(i,displayLevel(i,now()));
+    if(id>=FoodOn && id<=DrinkTen && id!=FoodDefault)fillFrom(i,displayLevel(i,now()));
     switch(id){
     case Check:startCheck();return;
     case Motion:
@@ -519,11 +576,29 @@ void command(int id){
         if(IsWindowVisible(toast))toastFrame();
         break;
     case Start:sessionPulse=now();remind(session.playPause(now()));break;
-    case Reset:for(int j=0;j<2;j++)fillFrom(j,0);session.reset();hideToast();break;
+    case Reset:
+        session.reset();hideToast();
+        for(int j=0;j<2;j++){fillFrom(j,0);setEdit(j);}
+        break;
     case FoodOn:case DrinkOn:session.toggle(i,now());break;
     case FoodDown:case DrinkDown:case FoodUp:case DrinkUp:
         session.setMinutes(i,session.timers[i].minutes+((id==FoodDown||id==DrinkDown)?-1:1),now());
         setEdit(i);break;
+    case FoodFive:case DrinkFive:case FoodTen:case DrinkTen:
+        tick(); // A reminder already due still fires on its original schedule.
+        session.timers[i].addMinutes(id==FoodFive||id==DrinkFive?5:10);
+        setEdit(i);break;
+    case FoodDefault:case DrinkDefault:{
+        auto& timer=session.timers[i];
+        if(!put(defaultKeys[i],timer.minutes)){
+            updateFeedback(L"Couldn't save the default. Check folder access.",orange);
+            return;
+        }
+        timer.defaultMinutes=timer.minutes;
+        if(!checking)updateFeedback((i?L"Thirst":L"Hunger")+std::wstring(L" default saved at ")+
+            std::to_wstring(timer.minutes)+L" min.",mint,3200);
+        break;
+    }
     case Chime:
         soundOn=!soundOn;
         if(!soundOn){
@@ -541,7 +616,7 @@ void command(int id){
     case Test:remind((session.timers[0].enabled?1:0)|(session.timers[1].enabled?2:0) | (!session.any()?3:0));return;
     default:return;
     }
-    if(id!=Start&&id!=Reset)saveSettings();
+    if(id==FoodOn||id==DrinkOn||id==Chime||id==Popup||id==Motion||id==FoodDefault||id==DrinkDefault)saveSettings();
     updateView();
 }
 void layout(){
@@ -618,6 +693,7 @@ LRESULT CALLBACK mainProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
     case WM_COMMAND:{
         int id=LOWORD(wp);
         if(edit(id)){
+            if(HIWORD(wp)==EN_CHANGE)refreshShortcuts(id==DrinkEdit);
             if(HIWORD(wp)==EN_KILLFOCUS)commit(id==DrinkEdit);
             if(HIWORD(wp)==EN_SETFOCUS||HIWORD(wp)==EN_KILLFOCUS){sceneDirty=true;InvalidateRect(hwnd,nullptr,FALSE);}
         }else if(HIWORD(wp)==BN_CLICKED)command(id);
@@ -634,7 +710,13 @@ LRESULT CALLBACK mainProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
         }
         SetFocus(hwnd);return 0;
     }
-    case WM_TIMER: if(wp==2)advanceFrame();else{tick();pollCheck();}return 0;
+    case WM_TIMER:
+        if(wp==2)advanceFrame();
+        else{
+            if(clearMessageAt&&now()>=clearMessageAt)updateFeedback(L"");
+            tick();pollCheck();
+        }
+        return 0;
     case WM_SETTINGCHANGE:
         configureMotion();
         if(IsWindowVisible(toast))toastFrame();
@@ -709,6 +791,7 @@ int WINAPI wWinMain(HINSTANCE h,HINSTANCE,LPWSTR args,int show){
     loadSettings();
     update::Handoff handoff;
     bool resuming=handoff.load(args,session);
+    if(!resuming||(legacyIntervals&&session.state==Session::State::Ready))session.reset();
     if(HWND other=FindWindowW(mainClass,nullptr);other&&!resuming){
         if(IsIconic(other))ShowWindow(other,SW_RESTORE);
         SetForegroundWindow(other);return 0;
