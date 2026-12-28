@@ -1,0 +1,34 @@
+#include <windows.h>
+#include "version.h"
+1 RT_MANIFEST "build/santos.manifest"
+101 ICON "build/vitals.ico"
+102 ICON "build/food.ico"
+103 ICON "build/drink.ico"
+110 BITMAP "build/sky.bmp"
+111 RCDATA "Jersey10-Regular.ttf"
+112 RCDATA "OFL.txt"
+113 WAVE "build/bell.wav"
+114 RCDATA "THIRD-PARTY.txt"
+1 VERSIONINFO
+ FILEVERSION SV_NUMBERS
+ PRODUCTVERSION SV_NUMBERS
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_APP
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "040904B0"
+  BEGIN
+   VALUE "FileDescription", "Santos Vitals - Food and drink reminders for GTA RP"
+   VALUE "FileVersion", SV_VERSION
+   VALUE "InternalName", "SantosVitals"
+   VALUE "OriginalFilename", "SantosVitals.exe"
+   VALUE "ProductName", "Santos Vitals"
+   VALUE "ProductVersion", SV_VERSION
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+   VALUE "Translation", 0x409, 1200
+ END
+END
