@@ -32,4 +32,24 @@ int main(){
     change("JalterPlays","AnotherOwner");change("SantosVitals.exe","Other.exe");
     change("sha256:","md5:");change("aaaa","zzzz");change("digest","missing");
     change("v1.10.0","v2.0.0-beta");change("https://","http://");
+
+    std::string pinned=R"({"tag_name":"v1.10.0","draft":false,"prerelease":false,"assets":[],
+      "target_commitish":"1234567890123456789012345678901234567890"})";
+    auto repoBuild=selectRelease(pinned,{1,2,0}).value();
+    std::string base="https://raw.githubusercontent.com/JalterPlays/Santos-Vitals/1234567890123456789012345678901234567890/windows/";
+    assert(repoBuild.url==base+"SantosVitals.exe" && repoBuild.manifestUrl==base+"manifest.json");
+    assert(repoBuild.size==0 && repoBuild.digest.empty());
+    auto withoutPin=pinned;
+    withoutPin.replace(withoutPin.find("12345"),40,"main");refuse(withoutPin);
+    withoutPin=pinned;
+    withoutPin.replace(withoutPin.find("12345"),5,"../rt");refuse(withoutPin);
+    std::string manifest=R"({"tag":"v1.10.0","name":"SantosVitals.exe","size":123456,
+      "digest":"sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"})";
+    for(auto from:{"v1.10.0","SantosVitals.exe","123456","sha256:","0123456789abcdef"}){
+        auto bad=manifest;
+        bad.replace(bad.find(from),std::string(from).size(),"x");
+        try{readManifest(repoBuild,bad);assert(false);}catch(const std::exception&){}
+    }
+    readManifest(repoBuild,manifest);
+    assert(repoBuild.size==123456 && repoBuild.digest.size()==64);
 }

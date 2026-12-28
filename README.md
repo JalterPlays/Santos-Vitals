@@ -2,7 +2,7 @@
 
 Food and drink reminders for GTA RP. Pick two intervals, start your session and minimize the app. You'll hear a chime and see a brief pop-up when it's time to eat or drink. The pop-up lets clicks through and leaves keyboard focus in the game.
 
-**[Download SantosVitals.exe for Windows 10/11 x64](https://github.com/JalterPlays/Santos-Vitals/releases/latest/download/SantosVitals.exe)** · [All releases](https://github.com/JalterPlays/Santos-Vitals/releases)
+**[Download SantosVitals.exe for Windows 10/11 x64](https://raw.githubusercontent.com/JalterPlays/Santos-Vitals/main/windows/SantosVitals.exe)** · [All releases](https://github.com/JalterPlays/Santos-Vitals/releases)
 
 ![Santos Vitals showing separate food and drink timers and the Check for updates button](docs/santos-vitals.png)
 
@@ -20,7 +20,7 @@ If both timers are due together, you get one combined alert. Preferences are sav
 Click **Check for updates** at the bottom right. If there's a newer stable release, the app verifies it, replaces the EXE and reopens automatically. Running timers keep their deadlines. Paused timers stay paused. If you're using an earlier build without this button, download the current EXE above once.
 
 - Only a button click starts an update check. The Windows app requests this repository's latest published stable release over HTTPS. It sends no settings or game information.
-- Updates must match the expected release URL, filename, size, GitHub SHA-256 digest, Windows app identity and version. The app rejects older versions, prereleases and malformed downloads. This trusts GitHub and the repository's release publishers. The EXE is unsigned and Windows may show an unknown-publisher warning.
+- Updates must match the expected release URL, filename, size, SHA-256 digest from the release or its pinned manifest, Windows app identity and version. The app rejects older versions, prereleases and malformed downloads. This trusts GitHub and the repository's release publishers. The EXE is unsigned and Windows may show an unknown-publisher warning.
 - A versioned `.bak` file keeps the previous EXE. If the replacement fails to start, the app attempts to restore it. After a successful update you can delete the old backup. For manual recovery, close the app and rename the backup to an unused `.exe` filename.
 - If the check fails, try again later or use the [release page](https://github.com/JalterPlays/Santos-Vitals/releases/latest). For installation errors, move the EXE to a writable local folder and retry.
 

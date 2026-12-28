@@ -18,9 +18,11 @@ struct Release {
     std::string url;
     std::string digest;
     std::size_t size;
+    std::string manifestUrl{};
 };
 std::optional<Version> parseTag(std::string_view s);
 // An empty optional means no upgrade is needed. Invalid metadata throws.
 std::optional<Release> selectRelease(std::string_view json, Version current=installed);
+void readManifest(Release& release, std::string_view data);
 bool allowedCDN(std::wstring_view url);
 }

@@ -96,6 +96,10 @@ void fetch(Job& job) noexcept {
         job.release=selectRelease(metadata);
         if(!job.release){job.stage=Stage::Current;return;}
         auto& r=*job.release;
+        if(!r.manifestUrl.empty()){
+            auto manifest=get(net.h,std::wstring(r.manifestUrl.begin(),r.manifestUrl.end()),true,4096);
+            readManifest(r,manifest);
+        }
         job.stage=Stage::Downloading;
         job.bytes=get(net.h,std::wstring(r.url.begin(),r.url.end()),false,r.size);
         job.stage=Stage::Verifying;
