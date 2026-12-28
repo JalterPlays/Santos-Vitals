@@ -8,11 +8,11 @@
 @font-face{font-family:Body;src:url(@font(Barlow-SemiBold))}
 @font-face{font-family:Race;src:url(@font(BarlowCondensed-BlackItalic))}
 @font-face{font-family:Dial;src:url(@font(BarlowCondensed-Bold))}
-:root{color-scheme:dark;--bg:#0b0e15;--soft:#aab2c5;--accent:#60f2c6}
+:root{--city:url(@png(city));color-scheme:dark;--bg:#0b0e15;--soft:#aab2c5;--accent:#60f2c6}
 *{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:24px 12px;background:radial-gradient(ellipse at 60% 5%,#352036,transparent 68%),#080b12;color:#f4f6fb;font:16px Body,sans-serif}
 main{width:min(744px,100%);min-width:0;background:var(--bg);border:1px solid #363747;border-radius:20px;overflow:hidden;box-shadow:0 22px 90px #0009;container-type:inline-size}
 h1,h2,p{margin:0}button,input{background:none;color:inherit;font:inherit;border:0}button{cursor:pointer;transition:transform .15s,filter .15s,background-color .15s}button:hover{filter:brightness(1.17)}button:active{transform:scale(.96)}button:focus-visible,a:focus-visible{outline:2px solid white;outline-offset:2px}button:disabled{cursor:default;filter:none;transform:none}
-.hero{aspect-ratio:744/219;background:url(@png(city)) center/100% 100%;position:relative}
+.hero{aspect-ratio:744/219;background:var(--city) center/100% 100%;position:relative}
 h1 img{position:absolute;width:37.1%;left:2.8%;top:1.8%;animation:arrive .6s ease-out}
 .status{position:absolute;top:64%;left:4.4%;display:flex;align-items:center;gap:1.4cqw;font:clamp(13px,2.3cqw,17px) Dial}
 #state{display:flex;align-items:center;gap:8px;color:#cdd3e2}
@@ -29,15 +29,15 @@ h1 img{position:absolute;width:37.1%;left:2.8%;top:1.8%;animation:arrive .6s eas
 .body{margin:-3.5% 3.22% 0;position:relative}
 section,.session,.options,footer,header,.interval,.step,.pref{display:flex;align-items:center;justify-content:space-between}
 section{gap:2.15cqw}
-article{background:url(@png(panel0)) center/100% 100%;width:49%;min-width:0;--tone:#ffa74d;position:relative;aspect-ratio:340/326}
+article{background:url(@png(panel0)) center/100% 100%;width:49%;min-width:0;--tone:#ffa74d;position:relative;aspect-ratio:340/370}
 article+article{background-image:url(@png(panel1));--tone:#49ceff}
-header{position:absolute;left:10%;right:5.2%;height:16.45%;top:0;z-index:2}
+header{position:absolute;left:10%;right:5.2%;height:14.3%;top:0;z-index:2}
 h2{font:clamp(17px,3.1cqw,23px) Race}
 .switch{width:42px;height:22px;display:block;padding:3px;background:#40485a;border-radius:20px;flex:none}
 .switch:before{display:block;content:'';width:16px;height:16px;background:#e0e4ee;border-radius:50%;transition:transform .22s ease-out}
 .switch[aria-checked=true]{background:var(--tone,var(--accent))}
 .switch[aria-checked=true]:before{transform:translateX(20px);background:#0d1922}
-.meter{width:61.75%;aspect-ratio:1;position:absolute;top:8.9%;left:19.125%;background:url(@png(track)) center/100%}
+.meter{width:61.75%;aspect-ratio:1;position:absolute;top:7.84%;left:19.125%;background:url(@png(track)) center/100%}
 .ring{position:absolute;inset:0;background:url(@png(gauge0)) center/100%;mask-image:conic-gradient(from 226deg,#000 var(--sweep),transparent 0)}
 article+article .ring{background-image:url(@png(gauge1))}
 @keyframes fill{from{--sweep:0deg}}
@@ -48,8 +48,8 @@ article+article .item{animation-delay:-1s}
 .time.wide{font-size:6cqw;top:45%}
 .percent{top:74%;font:2.7cqw/1 Dial;color:var(--tone)}
 .off h2,.off .time{color:var(--soft)}.off .item{opacity:.35;animation:none}
-.interval{position:absolute;left:5.2%;right:5.2%;bottom:17.2%;height:12.9%;color:var(--soft);font-size:2.15cqw}
-.shortcuts{display:grid;grid-template-columns:74fr 80fr 134fr;gap:1cqw;position:absolute;left:5.2%;right:5.2%;bottom:3.7%;height:10.5%}
+.interval{position:absolute;left:5.2%;right:5.2%;bottom:15.1%;height:11.35%;color:var(--soft);font-size:2.15cqw}
+.shortcuts{display:grid;grid-template-columns:74fr 80fr 134fr;gap:1cqw;position:absolute;left:5.2%;right:5.2%;bottom:3.24%;height:9.2%}
 .shortcuts button{color:var(--tone);padding:0;border:1px solid color-mix(in srgb,var(--tone) 38%,#151923);background:color-mix(in srgb,var(--tone) 11.5%,#151923);font-size:2.15cqw;border-radius:8px;white-space:nowrap}
 .shortcuts button:disabled{color:var(--soft);background:#191e29;border-color:#32394a}
 .shortcuts .save{display:flex;gap:.7cqw;align-items:center;justify-content:center;font-size:1.92cqw;background:#183332;color:var(--accent);border-color:#337767}
@@ -81,10 +81,10 @@ footer{color:var(--soft);font-size:14px;gap:15px;min-height:51px}
 .version{display:flex;align-items:center;gap:8px;white-space:nowrap}
 footer a{color:var(--accent);text-decoration:none}footer a:hover{text-decoration:underline}
 #note{font-size:13px;color:var(--soft);text-align:center}
-#toast{position:fixed;right:18px;bottom:18px;display:flex;align-items:center;gap:12px;background:#151923;border:1px solid #32394a;box-shadow:0 12px 54px #0009;padding:14px 21px 20px 14px;border-radius:14px;max-width:calc(100% - 36px);pointer-events:none;font-size:21px;animation:toast 8s both;z-index:5}
+#toast{position:fixed;right:18px;bottom:18px;display:flex;align-items:center;gap:12px;background:#151923;border:1px solid #32394a;box-shadow:0 12px 54px #0009;padding:14px 21px 20px 14px;border-radius:14px;max-width:calc(100% - 36px);pointer-events:none;font-size:21px;animation:toast var(--duration,8s) both;z-index:5}
 #toast[hidden]{display:none}#toast img{width:54px}#toast small{display:block;color:var(--accent);font:16px Dial;margin-bottom:6px}
-#toast:after{content:'';background:var(--accent);height:3px;position:absolute;left:15px;right:15px;bottom:10px;transform-origin:left;animation:progress 8s linear both}
-@keyframes progress{to{transform:scaleX(0)}}@keyframes toast{0%,100%{transform:translateY(22px);opacity:0}5%,95%{transform:none;opacity:1}}
+#toast:after{content:'';background:var(--accent);height:3px;position:absolute;left:15px;right:15px;bottom:10px;transform-origin:left;animation:progress var(--duration,8s) linear both}
+@keyframes progress{to{transform:scaleX(0)}}@keyframes toast{0%,100%{transform:translateY(22px);opacity:0}5%,95%{transform:none;opacity:var(--alpha,1)}}
 @container(max-width:680px){
   .pref{gap:6px}.options{font-size:14px;padding-inline:10px}.pref svg{display:none}
   .step{padding:2px}.step button{font-size:17px}
@@ -92,8 +92,8 @@ footer a{color:var(--accent);text-decoration:none}footer a:hover{text-decoration
 @container(max-width:555px){
   .body{margin:-1% 3% 0}.hero{background-size:cover;aspect-ratio:2.68}.status{top:74%;gap:6px}
   .light,.traffic{display:none}h1 img{width:44%;top:4%;left:2%}
-  article{aspect-ratio:auto;height:calc(40cqw + 190px);background-size:cover;border-radius:14px;border:1px solid #353a49;overflow:hidden}
-  article:before{content:'';position:absolute;inset:0;background:linear-gradient(to top,#151923 170px,transparent 206px)}
+  article{aspect-ratio:auto;height:calc(40cqw + 266px);background-size:cover;border-radius:14px;border:1px solid #353a49;overflow:hidden}
+  article:before{content:'';position:absolute;inset:0;background:linear-gradient(to top,#151923 246px,transparent 282px)}
   header{height:38px;background:#191d28;inset:0 0 auto;padding:0 9px}
   h2:before{content:'';display:inline-block;width:7px;margin-right:5px;height:11px;transform:skew(-17deg);background:linear-gradient(to right,var(--tone) 38%,transparent 38% 62%,var(--tone) 62%)}
   .interval{border-top:1px solid #313643;padding-top:6px}
@@ -141,10 +141,15 @@ footer a{white-space:nowrap}
   .step{gap:0}.step button{width:24px}.step input{width:30px}h2{font-size:16px}
   .session button{font-size:18px;gap:7px}#reset{font-size:16px}.options{padding:10px;gap:8px}.test{gap:3px}
 }
+@extraCSS
 </style>
 <body>
 <main>
   <div class="hero">
+    <div class="topbar">
+      <button id="mini" class="test" aria-label="Mini HUD" aria-pressed="false"><img alt="" src="@png(screen)"><span>Mini HUD</span></button>
+      <button id="settings" class="test" aria-label="Settings"><img alt="" src="@png(gear)"><span>Settings</span></button>
+    </div>
     <h1><img src="@png(brand)" alt="Santos Vitals"></h1>
     <div class="status">GTA RP<span id="state" role="status">STANDBY</span></div>
     <i class="light" style="left:63.85%;top:58.9%"></i><i class="light" style="left:65.19%;top:58.45%"></i>
@@ -158,18 +163,9 @@ footer a{white-space:nowrap}
       <button id="reset"><img src="@png(reset)" alt="">RESET</button>
     </div>
     <div class="options">
-      <div class="pref">
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 9h5l6-5v16l-6-5H2zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg>
-        Chime<button class="switch" role="switch" aria-label="Chime" id="chime" aria-checked="true"></button>
-      </div>
-      <div class="pref">
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 17c0-3 2-2 2-8a6 6 0 0 1 12 0c0 6 2 5 2 8zM12 3V1M9.5 20q2.5 4 5 0"/></svg>
-        Pop-up<button class="switch" role="switch" aria-label="Pop-up" id="popup" aria-checked="true"></button>
-      </div>
-      <div class="pref">
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m1 5 7 7-7 7M8 5l7 7-7 7M15 5l7 7-7 7"/></svg>
-        Motion<button class="switch" role="switch" aria-label="Motion" id="motion" aria-checked="true"></button>
-      </div>
+      <div class="selector"><img alt="" src="@png(server)"><select id="servers" aria-label="Server profile"></select></div>
+      <div class="duration">TIME IN CITY<strong id="elapsed">00:00:00</strong></div>
+      <div class="counts"><img id="mealIcon" alt="Meals"><span id="meals">0</span><img id="drinkIcon" alt="Drinks"><span id="drinks">0</span></div>
       <button id="test" class="test"><img src="@png(test)" alt="">Test reminder</button>
     </div>
     <footer>
@@ -178,226 +174,85 @@ footer a{white-space:nowrap}
       <a href="https://raw.githubusercontent.com/JalterPlays/Santos-Vitals/main/windows/SantosVitals.exe">Windows app ↓</a>
     </footer>
     <div id="note" role="status"></div>
-    <div id="saveStatus" role="status"></div>
+
+  </div>
+  <div id="panel" hidden>
+    <div class="cover"><button id="back" class="test"><img src="@png(back)" alt="">Dashboard</button>
+      <h2>SETTINGS</h2>
+    </div>
+    <nav aria-label="Settings">
+      <button data-tab="profiles"><img src="@png(server)" alt="">Profiles</button>
+      <button data-tab="sounds"><img src="@png(speaker)" alt="">Sound &amp; alerts</button>
+      <button data-tab="display"><img src="@png(screen)" alt="">Mini HUD</button>
+      <button data-tab="keys"><img src="@png(keys)" alt="">Hotkeys</button>
+    </nav>
+    <div id="profiles" hidden>
+      <div class="pane"><h2>SERVER PROFILES</h2><div id="list"></div><button id="new">+ New profile</button></div>
+      <form id="editor" class="pane">
+        <h2 id="profileTitle">EDIT PROFILE</h2>
+        <label>Server name<input id="pName" maxlength="24" required></label>
+        <div class="pairs">
+          <label>Hunger / min<input id="pFood" type="number" min="1" max="999" required></label>
+          <label>Thirst / min<input id="pDrink" type="number" min="1" max="999" required></label>
+          <label><input type="checkbox" id="eFood"> Hunger on</label>
+          <label><input type="checkbox" id="eDrink"> Thirst on</label>
+        </div>
+        <p>New defaults apply on reset or reload. Switching servers resets the session and its statistics.</p>
+        <div class="pairs"><button class="positive">Save &amp; use</button><button type="button" id="remove">Delete</button></div>
+      </form>
+    </div>
+    <div id="sounds" hidden>
+      <div class="pane">
+        <div class="pref"><h2>CHIMES</h2><button class="switch" role="switch" aria-label="Chime" id="chime"></button></div>
+        <p>Choose built-in sounds or local WAV files up to 5 seconds and 1 MB each.</p>
+        <div id="tones"></div>
+        <label class="range">Volume<input type="range" id="volume" min="1" max="100"><output for="volume"></output></label>
+      </div>
+      <div class="pane">
+        <div class="pref"><h2>POP-UP ALERTS</h2><button class="test" id="testAlert">Test reminder</button><button class="switch" role="switch" aria-label="Pop-up" id="popup"></button></div>
+        <div class="pairs">
+          <label>Screen corner<select id="alertCorner"></select></label>
+          <label>Size<select id="alertSize"></select></label>
+          <label>Show for<select id="alertDuration"></select></label>
+          <label>Opacity<select id="alertOpacity"></select></label>
+        </div>
+      </div>
+      <div class="pref"><span>Motion</span><button class="switch" role="switch" aria-label="Motion" id="motion"></button></div>
+    </div>
+    <div id="display" hidden>
+      <div class="pane">
+        <div class="pref"><h2>MINI HUD</h2><button class="switch" id="hud" role="switch" aria-label="Show mini HUD"></button></div>
+        <p>Keep the timers visible in this tab. The Windows app also shows them over a borderless game.</p>
+        <div class="pairs">
+          <label>Layout<select id="hudStyle"></select></label>
+          <label>Screen corner<select id="hudCorner"></select></label>
+          <label>Size<select id="hudSize"></select></label>
+          <label>Opacity<select id="hudOpacity"></select></label>
+        </div>
+      </div>
+    </div>
+    <div id="keys" hidden>
+      <div class="pane">
+        <div class="pref"><h2>TAB HOTKEYS</h2><button id="hotkeys" class="switch" role="switch" aria-label="Enable hotkeys"></button></div>
+        <p>Choose a shortcut and press Ctrl or Alt with a letter, digit or F1–F11. Esc cancels. Shortcuts work while this tab has focus. Your browser may reserve some keys.</p>
+        <div id="bindings"></div>
+        <button id="defaults">Restore shortcuts</button>
+      </div>
+    </div>
+    <div class="end"><p id="info" role="status"></p><button id="done" class="positive">Done</button></div>
   </div>
 </main>
+<div id="saveStatus" role="status"></div>
+<aside id="hudView" hidden aria-hidden="true"><div id="hudTitle"></div><div id="bars"></div></aside>
 <div id="toast" role="alert" hidden>
   <span class="icons"></span><div><small>SANTOS VITALS &nbsp; / &nbsp; GTA RP</small><span id="message"></span></div>
 </div>
 <audio id="bell" preload="auto" src="@bell"></audio>
+<audio id="drop" preload="auto" src="@wav(drop)"></audio>
+<audio id="wood" preload="auto" src="@wav(wood)"></audio>
+<audio id="ping" preload="auto" src="@wav(ping)"></audio>
 <script>
-'use strict';
-const $=selector=>document.querySelector(selector);
-const note=$('#note'),start=$('#start'),toast=$('#toast'),bell=$('#bell');
-const load=(key,defaultValue)=>{
-  try{return localStorage.getItem(key)??defaultValue}catch{return defaultValue}
-};
-const save=(key,value)=>{try{localStorage.setItem(key,value);return true}catch{return false}};
-const images=['@png(burger)','@png(soda)'];
-const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-let running=false,paused=false,desktop=false,hideTimer;
-const prefs={};
-for(const key of ['chime','popup','motion'])prefs[key]=load(key,'true')==='true';
-if(!prefs.chime&&!prefs.popup)prefs.popup=true;
-
-function syncPreferences(){
-  for(const key of Object.keys(prefs)){
-    const on=prefs[key]&&(key!=='motion'||!reduced.matches);
-    $('#'+key).setAttribute('aria-checked',on);
-  }
-  $('#motion').disabled=reduced.matches;
-  $('#motion').title=reduced.matches?'Animations are off in your system settings.':'Animate the dashboard and reminders';
-  document.body.classList.toggle('still',!prefs.motion||reduced.matches);
-}
-for(const key of Object.keys(prefs))$('#'+key).onclick=()=>{
-  prefs[key]=!prefs[key];
-  if(!prefs.popup&&!prefs.chime)prefs[key==='popup'?'chime':'popup']=true;
-  if(!prefs.popup)hideToast();
-  if(!prefs.chime)bell.pause();
-  for(const option of Object.keys(prefs))save(option,prefs[option]);
-  syncPreferences();
-};
-reduced.addEventListener('change',syncPreferences);
-syncPreferences();
-
-function createTimer(key,i){
-  const title=i?'THIRST':'HUNGER',defaultKey=key+'DefaultMinutes';
-  const valid=n=>Number.isInteger(n)&&n>=1&&n<=999;
-  const saved=Number(load(defaultKey,0)),legacy=Number(load(key,0));
-  const def=valid(saved)?saved:valid(legacy)&&legacy!==(i?15:30)?legacy:120;
-  const el=document.createElement('article');
-  el.innerHTML=`<header><h2>${title}</h2><button class="switch" role="switch" aria-label="${title} reminders"></button></header>
-    <div class="meter">
-      <div class="ring"></div><div class="spark"></div><img class="item" alt="">
-      <div class="time" role="timer" aria-label="${key} countdown"></div><div class="percent"></div>
-    </div>
-    <div class="interval">Remind every<div class="step">
-      <button aria-label="Decrease ${key} interval">−</button>
-      <label><input type="number" min="1" max="999" inputmode="numeric" aria-label="${key} minutes"> min</label>
-      <button aria-label="Increase ${key} interval">+</button>
-    </div></div>
-    <div class="shortcuts">
-      <button aria-label="Add 5 minutes to ${title}">+5 min</button>
-      <button aria-label="Add 10 minutes to ${title}">+10 min</button>
-      <button class="save">
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 3.1 6.4 7 1-5 5 1.1 7L12 18l-6.2 3.4 1.1-7-5-5 7-1z"/></svg>
-        <span></span>
-      </button>
-    </div>`;
-  el.querySelector('.item').src=images[i];
-  $('section').append(el);
-  const [toggle,minus,plus,five,ten,setDefault]=el.querySelectorAll('button'),input=el.querySelector('input');
-  const minutes=n=>Math.max(1,Math.min(999,Math.round(n)));
-  const t={
-    el,toggle,meter:el.querySelector('.meter'),time:el.querySelector('.time'),percent:el.querySelector('.percent'),
-    min:def,defaultMin:def,on:load(key+'Enabled','true')==='true',
-    restore(){input.value=this.min=this.defaultMin;this.reset();refresh()},
-    reset(){this.duration=this.left=this.min*60000;this.end=Date.now()+this.left}
-  };
-  function refresh(){
-    const n=Number.isFinite(input.valueAsNumber)?minutes(input.valueAsNumber):t.min;
-    five.disabled=n+5>999;ten.disabled=n+10>999;
-    setDefault.disabled=n===t.defaultMin;
-    if(!setDefault.disabled)setDefault.classList.remove('saved');
-    setDefault.querySelector('span').textContent=setDefault.disabled?'Default '+n+' min':'Set default';
-    setDefault.title=setDefault.disabled?'Used on reset and launch':'Current default is '+t.defaultMin+' min';
-    setDefault.setAttribute('aria-label',setDefault.disabled?title+' default, '+n+' minutes':'Set '+title+' default to '+n+' minutes');
-  }
-  t.restore();
-  function edit(n){
-    const value=Number.isFinite(n)?minutes(n):t.min;
-    input.value=value;
-    refresh();
-    if(value===t.min)return;
-    t.min=value;t.reset();tick();
-  }
-  function extend(extra){
-    if(t.min+extra>999)return;
-    if(running)tick();
-    t.min+=extra;input.value=t.min;
-    t.duration+=extra*60000;t.left+=extra*60000;t.end+=extra*60000;
-    refresh();tick();
-  }
-  five.onclick=()=>extend(5);
-  ten.onclick=()=>extend(10);
-  setDefault.onclick=()=>{
-    if(!save(defaultKey,t.min)){
-      note.textContent='Allow browser storage to save a default.';
-      return;
-    }
-    t.defaultMin=t.min;refresh();
-    setDefault.classList.add('saved');
-    $('#saveStatus').textContent=(i?'Thirst':'Hunger')+' default saved at '+t.min+' min.';
-  };
-  minus.onclick=()=>edit(t.min-1);
-  plus.onclick=()=>edit(t.min+1);
-  input.onfocus=()=>input.select();
-  input.oninput=refresh;
-  input.onchange=input.onblur=()=>edit(input.valueAsNumber);
-  input.onkeydown=e=>{
-    if(e.key==='Escape')input.value=t.min;
-    if(e.key==='Enter'||e.key==='Escape')input.blur();
-  };
-  toggle.onclick=()=>{
-    t.on=!t.on;
-    save(key+'Enabled',t.on);t.reset();
-    if(!timers.some(a=>a.on)){running=paused=false;hideToast()}
-    tick();
-  };
-  return t;
-}
-const timers=['Food','Drink'].map(createTimer);
-
-function hideToast(){
-  clearTimeout(hideTimer);
-  toast.hidden=true;
-}
-function showToast(due,message){
-  hideToast();
-  $('#message').textContent=message;
-  $('.icons').replaceChildren(...due.map(i=>{
-    const img=new Image();
-    img.src=images[i];img.alt='';return img;
-  }));
-  toast.style.setProperty('--tint',due.length===2?'var(--accent)':due[0]?'#49ceff':'#ffa74d');
-  void toast.offsetHeight; // Restart the animation when testing twice in succession.
-  toast.hidden=false;
-  hideTimer=setTimeout(hideToast,8000);
-}
-function remind(due){
-  const msg='Time to '+due.map(i=>i?'drink':'eat').join(' and ')+'!';
-  if(prefs.popup)showToast(due,msg);
-  if(prefs.chime){
-    bell.currentTime=0;
-    bell.play().catch(()=>{
-      note.textContent='Sound is blocked. Allow audio in your browser to hear the chime.';
-      if(!prefs.popup)showToast(due,msg);
-    });
-  }
-  if(desktop)try{
-    new Notification('Santos Vitals',{body:msg,tag:'santos-vitals'});
-  }catch{setDesktop(false);note.textContent='Desktop alerts are unavailable in this browser.'}
-}
-function tick(){
-  const now=Date.now(),due=[];
-  timers.forEach((t,i)=>{
-    if(running&&t.on){
-      if(now>=t.end){
-        due.push(i);
-        t.end=now+t.duration-(now-t.end)%t.duration;
-      }
-      t.left=Math.min(t.duration,t.end-now);
-    }
-    const s=Math.ceil(t.left/1000);
-    if(s===t.lastSecond&&t.on===t.lastEnabled&&t.duration===t.lastDuration)return;
-    t.lastSecond=s;t.lastEnabled=t.on;t.lastDuration=t.duration;
-    t.toggle.setAttribute('aria-checked',t.on);
-    t.el.classList.toggle('off',!t.on);
-    t.time.classList.toggle('wide',t.on&&s>=6000);
-    t.time.textContent=t.on?[Math.floor(s/60),s%60].map(x=>String(x).padStart(2,'0')).join(':'):'OFF';
-    t.percent.textContent=t.on?Math.ceil(t.left*100/t.duration)+'%':'';
-    t.meter.style.setProperty('--sweep',(t.on?268*t.left/t.duration:0)+'deg');
-  });
-  if(due.length)remind(due);
-  document.body.classList.toggle('live',running);
-  document.body.classList.toggle('paused',paused);
-  start.disabled=!timers.some(t=>t.on);
-  const action=start.disabled?'ENABLE A REMINDER':running?'PAUSE SESSION':paused?'RESUME SESSION':'START SESSION';
-  const state=running?'IN SESSION':paused?'PAUSED':'STANDBY';
-  if(start.textContent!==action)start.textContent=action;
-  if($('#state').textContent!==state)$('#state').textContent=state;
-}
-start.onclick=()=>{
-  if(running)tick();
-  else{
-    const now=Date.now();
-    timers.forEach(t=>t.end=now+t.left);
-  }
-  running=!running;paused=!running;tick();
-};
-function reset(){
-  running=paused=false;timers.forEach(t=>t.restore());hideToast();tick();
-}
-$('#reset').onclick=reset;
-$('#test').onclick=()=>{
-  const active=[0,1].filter(i=>timers[i].on);
-  remind(active.length?active:[0,1]);
-};
-function setDesktop(on){
-  desktop=on;
-  $('#alerts').setAttribute('aria-checked',on);
-  note.textContent=on?'Keep this tab open during your session.':'';
-}
-$('#alerts').onclick=async()=>{
-  if(desktop)return setDesktop(false);
-  try{
-    if('Notification' in window&&await Notification.requestPermission()==='granted')return setDesktop(true);
-  }catch{}
-  note.textContent='Desktop alerts need browser permission and support. You can still use in-app reminders.';
-};
-tick();
-setInterval(()=>{if(running)tick()},200);
-document.addEventListener('visibilitychange',tick);
+@appScript
 </script>
 </body>
 </html>

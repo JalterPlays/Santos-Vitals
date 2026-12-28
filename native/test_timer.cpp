@@ -2,6 +2,39 @@
 #include <cassert>
 using namespace santos;
 int main(){
+    // Regression: after 90 minutes, +1 must leave 31 minutes, never 121.
+    {
+        Session live;
+        const Ms t=90*minute;
+        live.playPause(0); live.adjust(0,1,t);
+        auto& f=live.timers[0];
+        assert(f.minutes==121 && f.left==31*minute && f.deadline==121*minute);
+        assert(live.timers[1].left==30*minute);
+        live.playPause(t); live.adjust(0,1,t+minute);
+        assert(f.left==32*minute && live.timeInCity(t+minute)==t);
+        live.adjust(0,-1,t+minute);
+        assert(f.minutes==121 && f.left==31*minute);
+        live.playPause(t+minute);
+        assert(live.snoozeTarget(t+minute)==2);
+        assert(live.snooze(2,5,t+minute)==2 && live.timers[1].left==35*minute);
+        assert(live.timers[1].minutes==120 && live.timers[1].defaultMinutes==120);
+        assert(live.log(1,t+minute)==1 && f.left==121*minute && live.timers[1].left==35*minute);
+        assert(live.consumed[0]==1 && live.consumed[1]==0);
+        assert(live.tick(126*minute)==2 && !live.timers[1].snoozed);
+        assert(live.snoozeTarget(126*minute)==2 && live.snooze(2,10,126*minute)==2);
+        assert(live.timers[1].left==10*minute && live.tick(136*minute)==2);
+        assert(live.timers[1].left==120*minute && live.timeInCity(136*minute)==135*minute);
+        assert(live.log(3,136*minute)==3 && live.consumed[0]==2 && live.consumed[1]==1);
+        live.reset();
+        assert(live.timeInCity(200*minute)==0 && live.consumed[0]==0 && live.log(1,t)==0);
+        live.playPause(0); live.tick(110*minute);
+        assert(live.timers[0].low() && live.timers[0].warning()>.8);
+        assert(live.tick(120*minute)==3 && live.snoozeTarget(120*minute)==3);
+        assert(live.snooze(3,5,120*minute)==3 && live.tick(125*minute)==3);
+        assert(live.adjust(0,-1,244*minute)==1 && live.timers[0].minutes==119);
+        live.toggle(0,244*minute);
+        assert(!live.timers[0].low() && live.log(3,244*minute)==2 && live.snoozeTarget(244*minute)==2);
+    }
     Session s;
     auto& food = s.timers[0];
     auto& drink = s.timers[1];

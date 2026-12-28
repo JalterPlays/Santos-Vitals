@@ -12,6 +12,11 @@
 #include <cmath>
 #include <cwchar>
 #include <thread>
+#include <commdlg.h>
+#include <oleacc.h>
+#include <utility>
+#include "preferences.hpp"
+#include "chime.hpp"
 #include "update.hpp"
 #include "timer.hpp"
 
@@ -20,33 +25,52 @@ using namespace Gdiplus;
 
 namespace {
 constexpr wchar_t mainClass[] = L"SantosVitals.Desktop.10", alertClass[] = L"SantosVitals.Alert.10";
-constexpr int W=744, H=720, PopW=365, PopH=100;
+constexpr int W=744, H=764, PopW=365, PopH=100;
 constexpr DWORD style=WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX|WS_CLIPCHILDREN;
 enum Control {FoodOn=1,FoodDown,FoodEdit,FoodUp,FoodFive,FoodTen,FoodDefault,
               DrinkOn,DrinkDown,DrinkEdit,DrinkUp,DrinkFive,DrinkTen,DrinkDefault,
-              Start,Reset,Chime,Popup,Motion,Test,Check,Count};
+              Start,Reset,Test,Check,LogFood,LogDrink,SnoozeFood,SnoozeDrink,ProfileList,HudSwitch,Settings,Count};
 constexpr int bg=0x0b0e15, card=0x151923, edge=0x32394a, ink=0xf4f6fb, muted=0xaab2c5,
-              mint=0x60f2c6, orange=0xffa74d, blue=0x49ceff, accent=0xd4daea, well=0x0d111a;
+              red=0xff5166, mint=0x60f2c6, orange=0xffa74d, blue=0x49ceff, accent=0xd4daea, well=0x0d111a;
 constexpr int baseX(int i) {return 24+356*i;}
-constexpr int cardTop=193,cardHeight=326,dialY=cardTop+134;
+constexpr int cardTop=193,cardHeight=370,dialY=cardTop+134;
 struct Box {int x,y,w,h;};
 struct ControlInfo {Box box;const wchar_t* name;};
 constexpr ControlInfo info[Count]={
     {{},L""},
-    {{302,208,44,24},L"Hunger reminders"},{{168,425,34,34},L"Decrease food interval"},
-    {{205,428,46,28},L"Food minutes"},{{306,425,34,34},L"Increase food interval"},
-    {{42,473,74,34},L"Add 5 minutes to hunger"},{{124,473,80,34},L"Add 10 minutes to hunger"},
-    {{212,473,134,34},L"Set hunger default"},
-    {{658,208,44,24},L"Thirst reminders"},{{524,425,34,34},L"Decrease drink interval"},
-    {{561,428,46,28},L"Drink minutes"},{{662,425,34,34},L"Increase drink interval"},
-    {{398,473,74,34},L"Add 5 minutes to thirst"},{{480,473,80,34},L"Add 10 minutes to thirst"},
-    {{568,473,134,34},L"Set thirst default"},
-    {{24,535,506,56},L"Start session"},{{544,535,176,56},L"Reset"},
-    {{128,626,44,24},L"Chime"},{{300,626,44,24},L"Pop-up"},{{466,626,44,24},L"Motion"},
-    {{548,619,154,38},L"Test reminder"},{{536,677,184,34},L"Check for updates"}
+    {{302,208,44,24},L"Hunger reminders"},{{168,469,34,34},L"Decrease food interval"},
+    {{205,472,46,28},L"Food minutes"},{{306,469,34,34},L"Increase food interval"},
+    {{42,517,74,34},L"Add 5 minutes to hunger"},{{124,517,80,34},L"Add 10 minutes to hunger"},
+    {{212,517,134,34},L"Set hunger default"},
+    {{658,208,44,24},L"Thirst reminders"},{{524,469,34,34},L"Decrease drink interval"},
+    {{561,472,46,28},L"Drink minutes"},{{662,469,34,34},L"Increase drink interval"},
+    {{398,517,74,34},L"Add 5 minutes to thirst"},{{480,517,80,34},L"Add 10 minutes to thirst"},
+    {{568,517,134,34},L"Set thirst default"},
+    {{24,579,506,56},L"Start session"},{{544,579,176,56},L"Reset"},
+    {{548,663,154,38},L"Test reminder"},{{536,721,184,34},L"Check for updates"},
+    {{42,421,158,36},L"I ate"},{{398,421,158,36},L"I drank"},
+    {{208,421,138,36},L"Snooze hunger"},{{564,421,138,36},L"Snooze thirst"},
+    {{36,663,172,38},L"Server profiles"},{{472,17,117,37},L"Mini HUD"},{{597,17,123,37},L"Settings"}
 };
 HINSTANCE instance;
-HWND mainWin, toast, controls[Count]{};
+HWND mainWin, toast, miniHud, controls[Count]{};
+int page=0;
+constexpr UINT trayMessage=WM_APP+52;
+UINT taskbarCreated=0;
+bool trayAdded=false,shownOnce=false;
+void command(int id);
+void showPage(int next);
+void syncHud(bool force=false);
+void updateView();
+void updateFeedback(const std::wstring& message,int tint=muted,Ms duration=0);
+void layoutSettings();
+void settingsCommand(int id);
+void settingsButton(const DRAWITEMSTRUCT& item);
+void executeAction(int action,bool background=true);
+void refreshTray();
+void configureMotion();
+void registerShortcuts();
+void unregisterShortcuts();
 
 HFONT editFont;
 HBRUSH editBrush;
@@ -75,7 +99,7 @@ int brighten(int c) {return ((std::min(255,(c>>16)+12))<<16) |
 RECT rect(Box b,double z=zoom) {return {px(b.x,z),px(b.y,z),px(b.x+b.w,z),px(b.y+b.h,z)};}
 bool edit(int id) {return id==FoodEdit || id==DrinkEdit;}
 
-void saveSettings();
+bool saveSettings();
 void loadSettings(){
     if (SHGetFolderPathW(nullptr, CSIDL_LOCAL_APPDATA|CSIDL_FLAG_CREATE, nullptr, SHGFP_TYPE_CURRENT, settings)!=S_OK ||
         wcslen(settings)>MAX_PATH-30){settings[0]=0;return;}
@@ -110,21 +134,49 @@ bool put(const wchar_t* key,int n){
     wchar_t value[16];swprintf(value,16,L"%d",n);
     return settings[0] && WritePrivateProfileStringW(L"Reminders",key,value,settings);
 }
-void saveSettings(){
-    if(!settings[0]) return;
-    for(int i=0;i<2;++i)put(defaultKeys[i],session.timers[i].defaultMinutes);
-    put(L"FoodMinutes",session.timers[0].minutes);
-    put(L"DrinkMinutes",session.timers[1].minutes);
-    put(L"Food",session.timers[0].enabled);
-    put(L"Drink",session.timers[1].enabled);
-    put(L"Motion",motionOn);put(L"Chime",soundOn); put(L"Popup",popupOn);
+bool saveSettings(){
+    if(!settings[0])return false;
+    return put(defaultKeys[0],session.timers[0].defaultMinutes)&&
+           put(defaultKeys[1],session.timers[1].defaultMinutes)&&
+           put(L"FoodMinutes",session.timers[0].minutes)&&put(L"DrinkMinutes",session.timers[1].minutes)&&
+           put(L"Food",session.timers[0].enabled)&&put(L"Drink",session.timers[1].enabled)&&
+           put(L"Motion",motionOn)&&put(L"Chime",soundOn)&&put(L"Popup",popupOn);
 }
 
 #include "hud.hpp"
+#include "local.hpp"
+
+constexpr int firstSetting=100;
+void paintSettings(Surface& s);
+void showProfiles();
+void showSnooze(int i);
+void showTrayMenu();
+void closeDesktop();
+void showDashboard();
+void fillSettings();
+bool handleSettingsInput(MSG& m);
+bool saveAll(){
+    prefs.remember(session);
+    if(saveSettings()&&storePreferences())return true;
+    updateFeedback(L"Could not save. Check folder access.",orange);
+    return false;
+}
+std::wstring clockText(const Timer& t){
+    if(!t.enabled)return L"OFF";
+    wchar_t text[32];
+    swprintf(text,32,L"%02d:%02d",t.seconds()/60,t.seconds()%60);
+    return text;
+}
+std::wstring elapsedText(){
+    auto secs=session.timeInCity(now())/1000;
+    wchar_t text[40];
+    swprintf(text,40,L"%02llu:%02llu:%02llu",secs/3600,(secs/60)%60,secs%60);
+    return text;
+}
+
 
 bool checked(int id){
-    if(id==FoodOn||id==DrinkOn)return session.timers[id==DrinkOn].enabled;
-    return id==Chime?soundOn:id==Popup?popupOn:motionOn&&systemMotion;
+    return session.timers[id==DrinkOn].enabled;
 }
 bool animated(){return motionOn&&systemMotion;}
 const wchar_t* actionLabel(){
@@ -160,8 +212,12 @@ void refreshShortcuts(int i){
     int id=i?DrinkDefault:FoodDefault;
     if(!controls[id])return;
     const int mins=pendingMinutes(i),saved=session.timers[i].defaultMinutes;
-    EnableWindow(controls[i?DrinkFive:FoodFive],mins<=maxMinutes-5);
-    EnableWindow(controls[i?DrinkTen:FoodTen],mins<=maxMinutes-10);
+    auto canAdd=[&](int delta){return mins==session.timers[i].minutes?
+        session.timers[i].canAdd(delta):mins<=maxMinutes-delta;};
+    EnableWindow(controls[i?DrinkDown:FoodDown],mins>1);
+    EnableWindow(controls[i?DrinkUp:FoodUp],canAdd(1));
+    EnableWindow(controls[i?DrinkFive:FoodFive],canAdd(5));
+    EnableWindow(controls[i?DrinkTen:FoodTen],canAdd(10));
     wchar_t label[96]{};
     if(mins==saved)swprintf(label,96,L"%ls default, %d minutes",i?L"Thirst":L"Hunger",saved);
     else swprintf(label,96,L"%ls to %d minutes, currently %d",info[id].name,mins,saved);
@@ -173,7 +229,7 @@ void paintButton(const DRAWITEMSTRUCT& item){
     int id=(int)item.CtlID;
     auto [x,y,w,h]=info[id].box;
     bool step=id==FoodDown||id==FoodUp||id==DrinkDown||id==DrinkUp;
-    bool toggle=id==FoodOn||id==DrinkOn||id==Chime||id==Motion||id==Popup;
+    bool toggle=id==FoodOn||id==DrinkOn;
     Surface s(item.hDC,item.rcItem.right,item.rcItem.bottom,zoom,step||toggle||id==Reset);
     bool hot=hoverId==id,pressed=item.itemState&ODS_SELECTED;
     int offset=pressed?2:0;
@@ -198,8 +254,9 @@ void paintButton(const DRAWITEMSTRUCT& item){
         s.text(L"RESET",{18,offset-1,w,h},22,ink,Display);
     }else if(step){
         s.box(1,1+offset,w-2,h-2-offset,6,color(0x282f40));
-        s.box(10,16+offset,14,2,1,ink);
-        if(id==FoodUp||id==DrinkUp)s.box(16,10+offset,2,14,1,ink);
+        int fg=item.itemState&ODS_DISABLED?0x66748a:ink;
+        s.box(10,16+offset,14,2,1,fg);
+        if(id==FoodUp||id==DrinkUp)s.box(16,10+offset,2,14,1,fg);
     }else if((id>=FoodFive&&id<=FoodDefault)||(id>=DrinkFive&&id<=DrinkDefault)){
         int i=id>=DrinkFive,tint=i?blue:orange;
         bool disabled=item.itemState&ODS_DISABLED;
@@ -225,6 +282,30 @@ void paintButton(const DRAWITEMSTRUCT& item){
             lastStage==update::Stage::Ready?L"Installing...":L"Checking...";
         s.art(Refresh,16,8+offset,18,18);
         s.text(label,{24,offset,w-24,h},15,hot?mint:accent,Strong);
+    }else if(id==LogFood||id==LogDrink){
+        bool enabled=!(item.itemState&ODS_DISABLED);
+        int tint=id==LogFood?orange:blue;
+        int fg=enabled?0x101a21:mix(muted,tint,.32);
+        s.box(1,1+offset,w-2,h-2-offset,8,enabled?color(tint):mix(card,tint,.065),enabled?0:mix(edge,tint,.16));
+        if(enabled)s.art(TickIcon,id==LogFood?43:35,9+offset,18,18);
+        s.text(id==LogFood?L"I ATE":L"I DRANK",{enabled?10:0,offset,w,h},19,fg,Display);
+    }else if(id==SnoozeFood||id==SnoozeDrink){
+        bool enabled=!(item.itemState&ODS_DISABLED);
+        s.box(1,1+offset,w-2,h-2-offset,8,enabled?color(0x252e3f):0x191e29,edge);
+        s.art(SleepIcon,14,9+offset,18,18,enabled?1:.48);
+        s.text(L"Snooze",{3,offset,w,h},15,enabled?ink:muted,Strong);
+        s.art(Down,w-29,9+offset,17,17,enabled?1:.48);
+    }else if(id==HudSwitch||id==Settings){
+        s.art(City,-x,-y,W,219);
+        bool active=id==HudSwitch&&prefs.hud;
+        s.box(1,1+offset,w-2,h-2-offset,9,color(active?0x145049:0x141826),active?mint:0x484453);
+        s.art(id==HudSwitch?Screen:Gear,12,9+offset,19,19);
+        s.text(id==HudSwitch?L"Mini HUD":L"Settings",{12,offset,w,h},15,active?mint:ink,Strong);
+    }else if(id==ProfileList){
+        s.box(1,1+offset,w-2,h-2-offset,8,color(0x202838),0x343e52);
+        s.art(Server,10,9+offset,20,20);
+        s.text(prefs.active().name.c_str(),{37,offset,w-63,h},15,ink,Strong,DT_LEFT|DT_END_ELLIPSIS);
+        s.art(Down,w-25,10+offset,17,17);
     }else if(id==Test){
         s.box(1,1+offset,w-2,h-3-offset,8,color(0x222a38),0x40495a);
         s.art(Wave,13,9+offset,19,19);
@@ -294,24 +375,28 @@ void paintStatic(Surface& s){
         s.art(i?DrinkPanel:FoodPanel,x,cardTop,340,cardHeight);
         s.text(i?L"THIRST":L"HUNGER",{x+34,cardTop+5,150,41},23,timer.enabled?ink:muted,Display,DT_LEFT);
         sceneLevel[i]=displayLevel(i,t);
-        s.dial(i,cx,dialY,sceneLevel[i]);
+        double risk=timer.warning();
+        tint=mix(tint,red,risk);
+        s.dial(i,cx,dialY,sceneLevel[i],risk);
         wchar_t value[16]{};
         swprintf(value,16,L"%02d:%02d",timer.seconds()/60,timer.seconds()%60);
         s.text(timer.enabled?value:L"OFF",{cx-82,dialY-18,164,65},timer.seconds()>=6000?45:53,
-               timer.enabled?ink:muted,Clock);
-        swprintf(value,16,L"%d%%",timer.percentLeft());
+               timer.enabled?mix(ink,red,risk*.66):muted,Clock);
+        swprintf(value,16,L"%ls%d%%",timer.low()?L"LOW  ":timer.snoozed?L"ZZ  ":L"",timer.percentLeft());
         if(timer.enabled)s.text(value,{cx-54,dialY+45,108,31},20,tint,Clock);
-        s.text(L"Remind every",{x+18,cardTop+221,119,54},16,muted,Strong,DT_LEFT);
-        s.box(x+139,cardTop+228,183,42,9,well,GetFocus()==controls[i?DrinkEdit:FoodEdit]?tint:edge);
-        s.text(L"min",{x+234,cardTop+227,45,44},16,accent,Text,DT_LEFT);
+        s.text(L"Remind every",{x+18,cardTop+265,119,54},16,muted,Strong,DT_LEFT);
+        s.box(x+139,cardTop+272,183,42,9,well,GetFocus()==controls[i?DrinkEdit:FoodEdit]?tint:edge);
+        s.text(L"min",{x+234,cardTop+271,45,44},16,accent,Text,DT_LEFT);
     }
-    s.art(Controls,24,607,696,62);
-    s.text(L"Chime",{72,607,56,62},16,ink,Strong,DT_LEFT);
-    s.text(L"Pop-up",{237,607,63,62},16,ink,Strong,DT_LEFT);
-    s.text(L"Motion",{410,607,56,62},16,systemMotion?ink:muted,Strong,DT_LEFT);
-    s.art(Badge,26,684,20,20);
-    s.text(versionLabel.c_str(),{54,673,150,42},14,muted,Strong,DT_LEFT);
-    if(!updateMessage.empty())s.text(updateMessage.c_str(),{183,673,350,42},14,messageColor,Text,DT_LEFT);
+    s.art(Controls,24,651,696,62);
+    s.text(L"TIME IN CITY",{221,658,150,18},12,muted,Clock);
+    s.text(elapsedText().c_str(),{221,675,150,29},22,ink,Clock);
+    s.art(Burger,389,667,31,30);s.art(Soda,464,667,31,30);
+    s.text(std::to_wstring(session.consumed[0]).c_str(),{420,665,39,33},21,orange,Clock,DT_LEFT);
+    s.text(std::to_wstring(session.consumed[1]).c_str(),{497,665,39,33},21,blue,Clock,DT_LEFT);
+    s.art(Badge,26,728,20,20);
+    s.text(versionLabel.c_str(),{54,717,150,42},14,muted,Strong,DT_LEFT);
+    if(!updateMessage.empty())s.text(updateMessage.c_str(),{191,717,338,42},14,messageColor,Text,DT_LEFT|DT_END_ELLIPSIS);
 }
 
 void paintMoving(Surface& s){
@@ -331,6 +416,8 @@ void paintMoving(Surface& s){
             double angle=(136+268*level)*pi/180.;
             s.glow(Dot,cx+84*std::cos(angle),dialY+84*std::sin(angle),22+8*beat,.60+beat*.38);
         }
+        if(timer.low() && session.running() && animated())
+            s.glow(DangerGlow,cx,dialY+60,76,.24+.5*sine(secs*4.5));
         double intro=transition(t,fillStart[i],600);
         double lift=timer.enabled&&animated()?1.9*std::sin(2.1*secs+i*2.2):0.;
         double kick=std::sin(pi*transition(t,sessionPulse,560))*5;
@@ -340,6 +427,7 @@ void paintMoving(Surface& s){
 }
 
 void paintFrame(HDC dc,RECT bounds,RECT dirty){
+    if(page){Surface panel(dc,bounds.right,bounds.bottom);paintSettings(panel);return;}
     if(!scene||scene->w!=bounds.right||scene->h!=bounds.bottom||zoom!=scene->z){
         scene=std::make_unique<Surface>(dc,bounds.right,bounds.bottom);
         frame=std::make_unique<Surface>(dc,bounds.right,bounds.bottom);
@@ -353,81 +441,25 @@ void paintFrame(HDC dc,RECT bounds,RECT dirty){
     BitBlt(dc,x,y,w,h,frame->dc,x,y,SRCCOPY);
 }
 
-Ms toastStart=0;
-int toastX=0,toastY=0;
-void paintToast(Surface& s){
-    s.fill(bg);
-    int tint=toastMask==1?orange:toastMask==2?blue:mint;
-    s.box(1,1,PopW-2,PopH-2,13,card,edge);
-    if(toastMask==3){s.art(Burger,10,14,54,51);s.art(Soda,36,34,50,47);}
-    else s.art(toastMask==1?Burger:Soda,14,17,64,61);
-    s.text(L"SANTOS VITALS   /   GTA RP",{94,10,258,31},16,tint,Clock,DT_LEFT);
-    s.text(toastMask==1?L"Time to eat!":toastMask==2?L"Time to drink!":L"Time to eat and drink!",
-        {94,30,262,46},25,ink,Strong,DT_LEFT);
-    double left=animated()?1-clamp01((now()-toastStart)/8000.):1;
-    s.box(16,85,PopW-32,3,1.5,edge);
-    s.box(16,85,(PopW-32)*left,3,1.5,tint);
-}
-void hideToast(){
-    KillTimer(toast,1);
-    ShowWindow(toast,SW_HIDE);
-}
-void toastFrame(){
-    Ms elapsed=now()-toastStart;
-    if(elapsed>=8000){hideToast();return;}
-    double visible=animated()?std::min(ease(elapsed/350.),ease((8000-elapsed)/330.)):1;
-    SetLayeredWindowAttributes(toast,0,BYTE(255*visible),LWA_ALPHA);
-    SetWindowPos(toast,HWND_TOPMOST,toastX,toastY+px((1-visible)*28,toastZoom),0,0,
-        SWP_NOSIZE|SWP_NOACTIVATE|SWP_SHOWWINDOW);
-    InvalidateRect(toast,nullptr,FALSE);
-    SetTimer(toast,1,!animated()?UINT(8000-elapsed):elapsed<380||elapsed>7600?16:70,nullptr);
-}
-LRESULT CALLBACK toastProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
-    switch(msg){
-    case WM_NCHITTEST: return HTTRANSPARENT;
-    case WM_MOUSEACTIVATE: return MA_NOACTIVATE;
-    case WM_ERASEBKGND: return 1;
-    case WM_PAINT:{
-        PAINTSTRUCT ps;HDC dc=BeginPaint(hwnd,&ps);
-        RECT r;GetClientRect(hwnd,&r);
-        {Surface s(dc,r.right,r.bottom,toastZoom);paintToast(s);}
-        EndPaint(hwnd,&ps);return 0;
-    }
-    case WM_TIMER: toastFrame();return 0;
-    }
-    return DefWindowProcW(hwnd,msg,wp,lp);
-}
-void remind(int mask){
-    if(!mask)return;
-    bool failed=soundOn&&!PlaySoundW(MAKEINTRESOURCEW(113),instance,SND_RESOURCE|SND_ASYNC|SND_NODEFAULT);
-    if(failed) MessageBeep(MB_ICONASTERISK);
-    if(!popupOn&&!failed)return;
-    // Keep the alert on the active monitor without activating or focusing it.
-    HWND active=GetForegroundWindow();
-    auto monitor=MonitorFromWindow(active,MONITOR_DEFAULTTOPRIMARY);
-    MONITORINFO m{};m.cbSize=sizeof(m);
-    GetMonitorInfoW(monitor,&m);
-    UINT dx=96,dy=96;
-    GetDpiForMonitor(monitor,MDT_EFFECTIVE_DPI,&dx,&dy);
-    toastZoom=std::min(dx/96.,double(m.rcWork.right-m.rcWork.left)/(PopW+36));
-    toastMask=mask;
-    int w=px(PopW,toastZoom),h=px(PopH,toastZoom),margin=px(18,toastZoom);
-    HRGN region=CreateRoundRectRgn(0,0,w+1,h+1,px(24,toastZoom),px(24,toastZoom));
-    if(!SetWindowRgn(toast,region,FALSE))DeleteObject(region);
-    toastX=m.rcWork.right-margin-w;toastY=m.rcWork.bottom-margin-h;
-    SetWindowPos(toast,HWND_TOPMOST,toastX,toastY,w,h,SWP_NOACTIVATE);
-    toastStart=now();toastFrame();
-}
+#include "overlay.hpp"
+
 void updateView(){
     sceneDirty=true;
     SetWindowTextW(controls[Start],actionLabel());
     EnableWindow(controls[Start],session.any());
-    EnableWindow(controls[Motion],systemMotion);
-    refreshShortcuts(0);refreshShortcuts(1);
-    for(int id:{FoodOn,DrinkOn,Chime,Popup,Motion}){
-        wchar_t desc[64];swprintf(desc,64,L"%ls %ls",info[id].name,checked(id)?L"on":L"off");
-        SetWindowTextW(controls[id],id==Motion&&!systemMotion?L"Motion disabled in Windows settings":desc);
+    for(int i=0;i<2;i++){
+        bool on=session.active()&&session.timers[i].enabled;
+        EnableWindow(controls[i?LogDrink:LogFood],on);
+        EnableWindow(controls[i?SnoozeDrink:SnoozeFood],on);
     }
+    SetWindowTextW(controls[HudSwitch],prefs.hud?L"Mini HUD on":L"Mini HUD off");
+    SetWindowTextW(controls[ProfileList],(L"Server profile "+prefs.active().name).c_str());
+    refreshShortcuts(0);refreshShortcuts(1);
+    for(int id:{FoodOn,DrinkOn}){
+        wchar_t desc[64];swprintf(desc,64,L"%ls %ls",info[id].name,checked(id)?L"on":L"off");
+        SetWindowTextW(controls[id],desc);
+    }
+    syncHud(true);refreshTray();
     RedrawWindow(mainWin,nullptr,nullptr,RDW_INVALIDATE|RDW_ALLCHILDREN);
 }
 void setEdit(int i){
@@ -450,21 +482,34 @@ void tick(){
     if(!session.running())return;
     int old0=session.timers[0].seconds(),old1=session.timers[1].seconds();
     int due=session.tick(now());
-    if(due||old0!=session.timers[0].seconds()||old1!=session.timers[1].seconds())sceneDirty=true;
+    const bool changed=old0!=session.timers[0].seconds()||old1!=session.timers[1].seconds();
+    static Ms lastElapsed=0;
+    auto elapsed=session.timeInCity(now())/1000;
+    if(changed||due||lastElapsed!=elapsed){
+        sceneDirty=true;
+        if(!page&&IsWindowVisible(mainWin)&&!IsIconic(mainWin)){
+            RECT stats=rect({221,656,150,50});InvalidateRect(mainWin,&stats,FALSE);
+        }
+        if(lastElapsed/60!=elapsed/60)refreshTray();
+        lastElapsed=elapsed;
+    }
+    if(prefs.hud&&(changed||due||(animated()&&(session.timers[0].low()||session.timers[1].low()))))
+        syncHud();
+    if(due){refreshShortcuts(0);refreshShortcuts(1);}
     for(int i=0;i<2;++i)if(due&(1<<i))fillFrom(i,0);
     remind(due);
     for(int i=0;i<2;i++){
-        if((i?old1:old0)!=session.timers[i].seconds()&&!IsIconic(mainWin)){
+        if(!page&&IsWindowVisible(mainWin)&&(i?old1:old0)!=session.timers[i].seconds()&&!IsIconic(mainWin)){
             RECT r=rect({baseX(i)+60,cardTop+28,220,186});InvalidateRect(mainWin,&r,FALSE);
         }
     }
 }
-void updateFeedback(const std::wstring& message,int tint=muted,Ms duration=0){
+void updateFeedback(const std::wstring& message,int tint,Ms duration){
     updateMessage=message;messageColor=tint;sceneDirty=true;
     clearMessageAt=duration?now()+duration:0;
     EnableWindow(controls[Check],!checking);
     InvalidateRect(controls[Check],nullptr,FALSE);
-    RECT r=rect({24,670,W-48,50});InvalidateRect(mainWin,&r,FALSE);
+    RECT r=rect({24,714,W-48,50});InvalidateRect(mainWin,&r,FALSE);
 }
 void startCheck(){
     if(checking)return;
@@ -488,12 +533,15 @@ void pollCheck(){
     if(s==Stage::Downloading){updateFeedback(L"Downloading a newer version...");return;}
     if(s==Stage::Verifying){updateFeedback(L"Verifying the download...");return;}
     if(s==Stage::Ready){
-        SetFocus(mainWin);saveSettings();
+        SetFocus(mainWin);
+        if(!saveAll()){checking.reset();updateFeedback(L"Could not save. Update postponed.",orange);return;}
+        unregisterShortcuts();
         updateFeedback(L"Restarting with your current timers...",mint);
         RedrawWindow(mainWin,nullptr,nullptr,RDW_UPDATENOW|RDW_ALLCHILDREN);
-        try{s=update::install(*checking,session,IsIconic(mainWin));}
+        try{s=update::install(*checking,session,IsIconic(mainWin)||!IsWindowVisible(mainWin));}
         catch(...){s=Stage::SetupFailed;}
         if(s==Stage::Ready){DestroyWindow(mainWin);return;}
+        registerShortcuts();
     }
     checking.reset();
     switch(s){
@@ -514,10 +562,10 @@ void pollCheck(){
     }
 }
 void advanceFrame(){
-    if(!animated() || IsIconic(mainWin) || !IsWindowVisible(mainWin))return;
+    if(page || !animated() || IsIconic(mainWin) || !IsWindowVisible(mainWin))return;
     auto t=now();
     bool fast=t-entry<1000 || t-sessionPulse<700;
-    for(int id:{FoodOn,DrinkOn,Chime,Popup,Motion}){
+    for(int id:{FoodOn,DrinkOn}){
         if(t-slideStart[id]<270){
             InvalidateRect(controls[id],nullptr,FALSE);fast=true;
         }
@@ -538,6 +586,7 @@ void advanceFrame(){
             int cx=baseX(i)+170;
             dirty({cx-35,dialY-75,70,72});
             auto& timer=session.timers[i];
+            if(timer.low()&&session.running())dirty({cx-40,dialY+20,80,80});
             if(timer.enabled&&session.running()){
                 double angle=(136+268*sceneLevel[i])*pi/180.;
                 dirty({cx+int(84*std::cos(angle))-18,dialY+int(84*std::sin(angle))-18,36,36});
@@ -553,70 +602,57 @@ void configureMotion(){
     SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION,0,&allowed,0);
     systemMotion=allowed!=FALSE;
     if(mainWin){
-        if(controls[Motion]){
-            EnableWindow(controls[Motion],systemMotion);
-            SetWindowTextW(controls[Motion],!systemMotion?L"Motion disabled in Windows settings":
-                motionOn?L"Motion on":L"Motion off");
-            InvalidateRect(controls[Motion],nullptr,FALSE);
-        }
-        if(animated()&&!IsIconic(mainWin))SetTimer(mainWin,2,16,nullptr);
+        if(!page&&animated()&&!IsIconic(mainWin)&&IsWindowVisible(mainWin))SetTimer(mainWin,2,16,nullptr);
         else KillTimer(mainWin,2);
         InvalidateRect(mainWin,nullptr,FALSE);
     }
 }
 void command(int id){
     int i=(id>=DrinkOn && id<=DrinkDefault);
-    if(id==FoodOn||id==DrinkOn||id==Chime||id==Popup||id==Motion)slideStart[id]=now();
+    if(id==FoodOn||id==DrinkOn)slideStart[id]=now();
     if(id>=FoodOn && id<=DrinkTen && id!=FoodDefault)fillFrom(i,displayLevel(i,now()));
     switch(id){
     case Check:startCheck();return;
-    case Motion:
-        if(!systemMotion)return;
-        motionOn=!motionOn;configureMotion();
-        if(IsWindowVisible(toast))toastFrame();
+    case Settings:showPage(2);return;
+    case ProfileList:showProfiles();return;
+    case LogFood:case LogDrink:executeAction(id==LogDrink,false);return;
+    case SnoozeFood:case SnoozeDrink:showSnooze(id==SnoozeDrink);return;
+    case HudSwitch:
+        prefs.hud=!prefs.hud;saveAll();
+        if(page==3)fillSettings();
         break;
     case Start:sessionPulse=now();remind(session.playPause(now()));break;
     case Reset:
-        session.reset();hideToast();
+        session.reset();hideToast();stopSound();
         for(int j=0;j<2;j++){fillFrom(j,0);setEdit(j);}
+        if(!checking)updateFeedback(L"Session reset to saved defaults.",mint,3000);
         break;
-    case FoodOn:case DrinkOn:session.toggle(i,now());break;
+    case FoodOn:case DrinkOn:
+        session.toggle(i,now());saveAll();
+        if(!session.any()){hideToast();stopSound();}
+        break;
     case FoodDown:case DrinkDown:case FoodUp:case DrinkUp:
-        session.setMinutes(i,session.timers[i].minutes+((id==FoodDown||id==DrinkDown)?-1:1),now());
+    case FoodFive:case DrinkFive:case FoodTen:case DrinkTen:{
+        int delta=id==FoodDown||id==DrinkDown?-1:id==FoodUp||id==DrinkUp?1:
+            id==FoodFive||id==DrinkFive?5:10;
+        remind(session.adjust(i,delta,now()));
         setEdit(i);break;
-    case FoodFive:case DrinkFive:case FoodTen:case DrinkTen:
-        tick(); // A reminder already due still fires on its original schedule.
-        session.timers[i].addMinutes(id==FoodFive||id==DrinkFive?5:10);
-        setEdit(i);break;
+    }
     case FoodDefault:case DrinkDefault:{
         auto& timer=session.timers[i];
-        if(!put(defaultKeys[i],timer.minutes)){
-            updateFeedback(L"Couldn't save the default. Check folder access.",orange);
-            return;
-        }
+        int previous=timer.defaultMinutes;
         timer.defaultMinutes=timer.minutes;
+        if(!saveAll()){
+            timer.defaultMinutes=previous;prefs.remember(session);saveSettings();
+            break;
+        }
         if(!checking)updateFeedback((i?L"Thirst":L"Hunger")+std::wstring(L" default saved at ")+
             std::to_wstring(timer.minutes)+L" min.",mint,3200);
         break;
     }
-    case Chime:
-        soundOn=!soundOn;
-        if(!soundOn){
-            if(!popupOn){popupOn=true;slideStart[Popup]=now();}
-            PlaySoundW(nullptr,nullptr,0);
-        }
-        break;
-    case Popup:
-        popupOn=!popupOn;
-        if(!popupOn){
-            if(!soundOn){soundOn=true;slideStart[Chime]=now();}
-            hideToast();
-        }
-        break;
-    case Test:remind((session.timers[0].enabled?1:0)|(session.timers[1].enabled?2:0) | (!session.any()?3:0));return;
+    case Test:remind(session.any()?session.enabledMask():3);return;
     default:return;
     }
-    if(id==FoodOn||id==DrinkOn||id==Chime||id==Popup||id==Motion||id==FoodDefault||id==DrinkDefault)saveSettings();
     updateView();
 }
 void layout(){
@@ -632,6 +668,7 @@ void layout(){
         RECT r=rect(b);
         MoveWindow(controls[id],r.left,r.top,r.right-r.left,r.bottom-r.top,TRUE);
     }
+    layoutSettings();
     if(old)DeleteObject(old);
 }
 void createControls(){
@@ -659,7 +696,11 @@ RECT mainBounds(HMONITOR mon,UINT dpi,RECT* pos=nullptr){
     int y=pos?std::clamp<int>(pos->top,r.top,r.bottom-winH):r.top+(h-winH)/2;
     return {x,y,x+winW,y+winH};
 }
+#include "desktop.hpp"
+#include "settings_view.hpp"
+
 LRESULT CALLBACK mainProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
+    if(msg==taskbarCreated&&taskbarCreated){trayAdded=false;refreshTray();return 0;}
     switch(msg){
     case WM_CREATE:{
         mainWin=hwnd;
@@ -668,7 +709,9 @@ LRESULT CALLBACK mainProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
         entry=now();fillStart[0]=entry;fillStart[1]=entry+75;
         BOOL dark=TRUE;
         DwmSetWindowAttribute(hwnd,20,&dark,sizeof(dark));
+        taskbarCreated=RegisterWindowMessageW(L"TaskbarCreated");
         createControls();
+        registerShortcuts();
         SetTimer(hwnd,1,200,nullptr);
         return 0;
     }
@@ -685,13 +728,34 @@ LRESULT CALLBACK mainProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
         if(r.right>0&&r.bottom>0){paintFrame(dc,r,ps.rcPaint);}
         EndPaint(hwnd,&ps);return 0;
     }
+    // Every button is fully owner-drawn. Avoid a system-color background
+    // between hiding one set of child controls and painting the next page.
+    case WM_CTLCOLORBTN:return (LRESULT)GetStockObject(NULL_BRUSH);
     case WM_CTLCOLOREDIT:{
         HDC dc=(HDC)wp;
         SetTextColor(dc,rgb(ink));SetBkColor(dc,rgb(well));return (LRESULT)editBrush;
     }
-    case WM_DRAWITEM: paintButton(*(DRAWITEMSTRUCT*)lp);return TRUE;
+    case WM_MEASUREITEM:return measureMenu(*(MEASUREITEMSTRUCT*)lp);
+    case WM_DRAWITEM:
+        if(!wp)return paintMenu(*(DRAWITEMSTRUCT*)lp);
+        if(wp>=firstSetting)settingsButton(*(DRAWITEMSTRUCT*)lp);
+        else if(wp>0&&wp<Count)paintButton(*(DRAWITEMSTRUCT*)lp);
+        return TRUE;
+    case WM_HOTKEY:
+        if(wp>=keyBase&&wp<keyBase+hotkeyCount&&registered[wp-keyBase])
+            executeAction(int(wp-keyBase));
+        return 0;
+    case trayMessage:
+        if(lp==WM_RBUTTONUP)showTrayMenu();
+        else if(lp==WM_LBUTTONUP)showDashboard();
+        return 0;
     case WM_COMMAND:{
         int id=LOWORD(wp);
+        if(id>=firstSetting){
+            if(page&&HIWORD(wp)==BN_CLICKED)settingsCommand(id);
+            if(page==1&&(HIWORD(wp)==EN_SETFOCUS||HIWORD(wp)==EN_KILLFOCUS))InvalidateRect(hwnd,nullptr,FALSE);
+            return 0;
+        }
         if(edit(id)){
             if(HIWORD(wp)==EN_CHANGE)refreshShortcuts(id==DrinkEdit);
             if(HIWORD(wp)==EN_KILLFOCUS)commit(id==DrinkEdit);
@@ -700,9 +764,10 @@ LRESULT CALLBACK mainProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
         return 0;
     }
     case WM_LBUTTONDOWN:{
+        if(page){SetFocus(hwnd);return 0;}
         int x=GET_X_LPARAM(lp),y=GET_Y_LPARAM(lp);
         for(int i=0;i<2;i++){
-            RECT r=rect({baseX(i)+178,cardTop+228,104,42});
+            RECT r=rect({baseX(i)+178,cardTop+272,104,42});
             if(PtInRect(&r,{x,y})){
                 HWND e=controls[i?DrinkEdit:FoodEdit];
                 SetFocus(e);SendMessageW(e,EM_SETSEL,0,-1);return 0;
@@ -717,18 +782,36 @@ LRESULT CALLBACK mainProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
             tick();pollCheck();
         }
         return 0;
+    case WM_DISPLAYCHANGE:
     case WM_SETTINGCHANGE:
-        configureMotion();
+        configureMotion();syncHud(true);
         if(IsWindowVisible(toast))toastFrame();
         return 0;
-    case WM_SIZE:configureMotion();return 0;
+    case WM_ACTIVATE:
+        if(LOWORD(wp)==WA_INACTIVE&&capture>=0){cancelCapture();notice(L"");fillSettings();}
+        break;
+    case WM_SIZE:
+        if(wp==SIZE_MINIMIZED&&prefs.minTray&&trayAdded)ShowWindow(hwnd,SW_HIDE);
+        configureMotion();return 0;
+    case WM_SHOWWINDOW:
+        if(wp)shownOnce=true;
+        if(!wp)KillTimer(hwnd,2);
+        else if(!page&&animated()&&!IsIconic(hwnd))SetTimer(hwnd,2,16,nullptr);
+        break;
     case WM_POWERBROADCAST:if(wp==PBT_APMRESUMEAUTOMATIC)tick();return TRUE;
-    case WM_CLOSE: SetFocus(hwnd); DestroyWindow(hwnd);return 0;
-    case WM_DESTROY:KillTimer(hwnd,1);KillTimer(hwnd,2);DestroyWindow(toast);PostQuitMessage(0);return 0;
+    case WM_CLOSE:
+        SetFocus(hwnd);
+        if(prefs.closeTray&&trayAdded){cancelCapture();ShowWindow(hwnd,SW_HIDE);}
+        else DestroyWindow(hwnd);
+        return 0;
+    case WM_DESTROY:
+        KillTimer(hwnd,1);KillTimer(hwnd,2);closeDesktop();stopSound();
+        DestroyWindow(toast);DestroyWindow(miniHud);PostQuitMessage(0);return 0;
     }
     return DefWindowProcW(hwnd,msg,wp,lp);
 }
 bool handleInput(MSG& m){
+    if(page)return handleSettingsInput(m);
     if(m.message==WM_LBUTTONDOWN){
         SendMessageW(mainWin,WM_CHANGEUISTATE,MAKEWPARAM(UIS_SET,UISF_HIDEFOCUS),0);
         if(edit(GetDlgCtrlID(m.hwnd))&&GetFocus()!=m.hwnd){
@@ -788,15 +871,16 @@ bool handleInput(MSG& m){
 }
 
 int WINAPI wWinMain(HINSTANCE h,HINSTANCE,LPWSTR args,int show){
-    loadSettings();
+    loadSettings();loadPreferences();
     update::Handoff handoff;
     bool resuming=handoff.load(args,session);
     if(!resuming||(legacyIntervals&&session.state==Session::State::Ready))session.reset();
     if(HWND other=FindWindowW(mainClass,nullptr);other&&!resuming){
-        if(IsIconic(other))ShowWindow(other,SW_RESTORE);
+        if(IsIconic(other)||!IsWindowVisible(other))ShowWindow(other,SW_RESTORE);
         SetForegroundWindow(other);return 0;
     }
     instance=h;
+    bool soundWarning=!loadTone(0);soundWarning|=!loadTone(1);
     GdiplusStartupInput startup;
     ULONG_PTR token;
     if(GdiplusStartup(&token,&startup,nullptr)!=Ok)return 1;
@@ -817,7 +901,9 @@ int WINAPI wWinMain(HINSTANCE h,HINSTANCE,LPWSTR args,int show){
     if(!RegisterClassExW(&wc))return 1;
     toast=CreateWindowExW(WS_EX_TOPMOST|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE|WS_EX_TRANSPARENT|WS_EX_LAYERED,
         alertClass,L"Santos Vitals reminder",WS_POPUP,0,0,PopW,PopH,nullptr,nullptr,h,nullptr);
-    if(!toast)return 1;
+    miniHud=CreateWindowExW(WS_EX_TOPMOST|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE|WS_EX_TRANSPARENT|WS_EX_LAYERED,
+        alertClass,L"Santos Vitals Mini HUD",WS_POPUP,0,0,hudWidth,hudHeight,nullptr,nullptr,h,nullptr);
+    if(!toast||!miniHud)return 1;
     SetLayeredWindowAttributes(toast,0,255,LWA_ALPHA);
     POINT p{}; GetCursorPos(&p);
     HMONITOR mon=MonitorFromPoint(p,MONITOR_DEFAULTTOPRIMARY);
@@ -831,7 +917,9 @@ int WINAPI wWinMain(HINSTANCE h,HINSTANCE,LPWSTR args,int show){
         updateFeedback(L"Update installed successfully.",mint);
         tick();
     }
-    ShowWindow(hwnd,show); UpdateWindow(hwnd);
+    if(settingsWarning)updateFeedback(L"Could not read profiles. Using previous defaults.",orange);
+    else if(soundWarning)updateFeedback(L"Sound missing. Using a built-in chime.",orange);
+    ShowWindow(hwnd,show);configureMotion();UpdateWindow(hwnd);
     MSG m{};
     while(GetMessageW(&m,nullptr,0,0)>0){
         if(handleInput(m))continue;

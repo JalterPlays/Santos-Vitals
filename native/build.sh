@@ -16,5 +16,5 @@ cp -R "$json" build/include/
 x86_64-w64-mingw32-windres --preprocessor="$CXX" --preprocessor-arg=-E --preprocessor-arg=-xc --preprocessor-arg=-DRC_INVOKED santos.rc -O coff -o build/resources.o
 "$CXX" -std=c++17 -O2 -Wall -Wextra -Wpedantic -municode -mwindows -static -s -Ibuild/include \
     -Wl,--no-insert-timestamp,--nxcompat,--dynamicbase,--high-entropy-va \
-    main.cpp install.cpp fetch.cpp release.cpp build/resources.o -o build/SantosVitals.exe \
-    -lgdiplus -lgdi32 -lwinmm -lshell32 -ldwmapi -lshcore -lwinhttp -lbcrypt -lversion -lshlwapi -lmsimg32
+    main.cpp install.cpp fetch.cpp release.cpp preferences.cpp build/resources.o -o build/SantosVitals.exe \
+    -lgdiplus -lgdi32 -lwinmm -lshell32 -ldwmapi -lshcore -lwinhttp -lbcrypt -lversion -lshlwapi -lmsimg32 -lcomdlg32 -lcomctl32

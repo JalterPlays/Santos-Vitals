@@ -5,6 +5,9 @@
 111 RCDATA "art/fonts/Barlow-Medium.ttf"
 112 RCDATA "art/fonts/barlow-LICENSE.txt"
 113 WAVE "build/bell.wav"
+120 WAVE "build/drop.wav"
+121 WAVE "build/wood.wav"
+122 WAVE "build/ping.wav"
 114 RCDATA "THIRD-PARTY.txt"
 115 RCDATA "art/fonts/Barlow-SemiBold.ttf"
 116 RCDATA "art/fonts/BarlowCondensed-BlackItalic.ttf"
@@ -30,6 +33,17 @@
 217 RCDATA "build/hud/glint.png"
 218 RCDATA "build/hud/test.png"
 219 RCDATA "build/hud/badge.png"
+220 RCDATA "build/hud/danger.png"
+221 RCDATA "build/hud/gear.png"
+222 RCDATA "build/hud/screen.png"
+223 RCDATA "build/hud/snooze.png"
+224 RCDATA "build/hud/tick.png"
+225 RCDATA "build/hud/server.png"
+226 RCDATA "build/hud/down.png"
+227 RCDATA "build/hud/back.png"
+228 RCDATA "build/hud/speaker.png"
+229 RCDATA "build/hud/keys.png"
+230 RCDATA "build/hud/dangerGlow.png"
 1 VERSIONINFO
  FILEVERSION SV_NUMBERS
  PRODUCTVERSION SV_NUMBERS

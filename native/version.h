@@ -1,6 +1,6 @@
 #pragma once
 #define SV_MAJOR 1
-#define SV_MINOR 4
+#define SV_MINOR 5
 #define SV_PATCH 0
 #define SV_STRINGIFY_(x) #x
 #define SV_STRINGIFY(x) SV_STRINGIFY_(x)

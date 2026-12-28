@@ -3,7 +3,7 @@
 #define NOMINMAX
 #include "update.hpp"
 #include <bcrypt.h>
-#include <sstream>
+#include "handoff.hpp"
 #include <vector>
 
 namespace santos::update {
@@ -126,9 +126,7 @@ Stage install(const Job& job,const Session& session,bool minimized) {
 
     // Only numeric timer values and random event identifiers are exchanged.
     // No scripts, helper executables, caller-selected paths or elevated privileges.
-    std::wstring args=L"\""+self+L"\" --after-update "+id+L" "+std::to_wstring(int(session.state));
-    for(auto& timer:session.timers)
-        args+=L" "+std::to_wstring(session.running()?timer.deadline:timer.left);
+    std::wstring args=L"\""+self+L"\" --after-update "+id+L" "+snapshot(session);
 
     // A running image can be renamed on Windows. Both renames stay on the same
     // volume and must never overwrite another file. Keep a versioned backup.
@@ -151,27 +149,15 @@ Handoff::~Handoff(){
 
 bool Handoff::load(const wchar_t* args,Session& session){
     std::wistringstream in(args);
-    std::wstring flag,id,extra;
-    int state=-1;
-    Ms times[2]{};
-    if(!(in>>flag>>id>>state>>times[0]>>times[1]) || in>>extra || flag!=L"--after-update" ||
+    std::wstring flag,id;
+    Session restored=session;
+    if(!(in>>flag>>id) || flag!=L"--after-update" ||
        id.size()!=32 || id.find_first_not_of(L"0123456789abcdef")!=std::wstring::npos ||
-       state<0 || state>2)return false;
+       !restoreSnapshot(in,restored,GetTickCount64()))return false;
     ready=OpenEventW(EVENT_MODIFY_STATE,FALSE,eventName(id,L".ready").c_str());
     proceed=OpenEventW(SYNCHRONIZE,FALSE,eventName(id,L".go").c_str());
     if(!ready || !proceed)return false;
-    if(session.any())session.state=static_cast<Session::State>(state);
-    auto now=GetTickCount64();
-    for(int i=0;i<2;i++){
-        auto& timer=session.timers[i];
-        if(!timer.enabled)continue;
-        if(session.running()){
-            timer.deadline=std::min(times[i],now+timer.duration());
-            timer.left=timer.deadline>now?timer.deadline-now:0;
-        }else if(session.state==Session::State::Paused){
-            timer.left=std::clamp<Ms>(times[i],1,timer.duration());
-        }
-    }
+    session=restored;
     return true;
 }
 

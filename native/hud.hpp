@@ -3,7 +3,7 @@
 // Native HDC blits keep the animated surfaces independent of the countdowns.
 namespace hud {
 enum Asset { City, Brand, FoodPanel, DrinkPanel, Controls, Run, Burger, Soda, Track,
-             Fuel, Water, Tail, Lamp, Pulse, Dot, Rewind, Refresh, Glint, Wave, Badge, Total };
+             Fuel, Water, Tail, Lamp, Pulse, Dot, Rewind, Refresh, Glint, Wave, Badge, Danger, Gear, Screen, SleepIcon, TickIcon, Server, Down, Back, Speaker, Keys, DangerGlow, Total };
 enum Face { Text, Strong, Display, Clock };
 constexpr double pi=3.141592653589793;
 inline double clamp01(double v){return std::clamp(v,0.,1.);}
@@ -140,7 +140,7 @@ struct Surface {
         if(filled){SolidBrush b(color);g.FillPolygon(&b,points,10);}
         Pen p(color,1.45f);p.SetLineJoin(LineJoinRound);g.DrawPolygon(&p,points,10);
     }
-    void dial(int i,int x,int y,double fraction){
+    void dial(int i,int x,int y,double fraction,double warning=0){
         art(Track,x-105,y-105,210,210);
         if(fraction<=0)return;
         // Reveal the colored segments with a radial clipping sector.
@@ -153,7 +153,8 @@ struct Surface {
             }
             auto sector=CreatePolygonRgn(p,32,WINDING);SelectClipRgn(dc,sector);DeleteObject(sector);
         }
-        art(i?Water:Fuel,x-105,y-105,210,210);
+        if(warning<1)art(i?Water:Fuel,x-105,y-105,210,210);
+        if(warning>0)art(Danger,x-105,y-105,210,210,warning);
         RestoreDC(dc,saved);
     }
 };

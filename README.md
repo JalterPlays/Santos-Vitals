@@ -1,25 +1,56 @@
 # Santos Vitals
 
-Food and drink reminders for GTA RP. Pick two intervals, start your session and minimize the app. You'll hear a chime and see a brief pop-up when it's time to eat or drink. The pop-up lets clicks through and leaves keyboard focus in the game.
+A Windows companion for GTA RP. Set independent hunger and thirst timers, then stay in character. Get a chime and a click-through reminder when it's time to eat or drink. The gauges show time left on your timers. Santos Vitals runs independently of GTA and FiveM.
 
 **[Download SantosVitals.exe for Windows 10/11 x64](https://raw.githubusercontent.com/JalterPlays/Santos-Vitals/main/windows/SantosVitals.exe)** · [Watch the demo with sound](docs/santos-vitals.mp4) · [All releases](https://github.com/JalterPlays/Santos-Vitals/releases)
 
-![Santos Vitals at sunset with orange Hunger and blue Thirst countdown gauges](docs/santos-vitals.png)
+![Santos Vitals dashboard with independent hunger and thirst gauges, meal and drink controls, server profiles and session stats](docs/santos-vitals.png)
 
 ## Getting started
 
-1. Save the EXE in a folder you can write to, such as a folder under Documents. Double-click it. No installer or admin access is required.
-2. **Hunger** and **Thirst** both start at **120 minutes**. Type a value from 1 to 999 or use the − and + buttons to adjust by one minute. Turn either timer off if you only need one.
-3. Press **+5 min** or **+10 min** on either timer to increase its interval. During a running or paused session the same amount is added to the remaining time, preserving elapsed progress. A shortcut dims if it would exceed 999 minutes.
-4. To keep an interval, click **Set default** under that timer. The filled star shows its saved value. **Reset** stops the session and restores both saved defaults. Reopening also restores them. Each timer can have a different default.
-5. Use **Test reminder** to try the chime and pop-up. If an exclusive full-screen game hides the pop-up, try borderless windowed mode.
-6. Select **Start session**. You can minimize the app or pause the countdowns. Closing the app ends the session.
+1. Save the EXE in a writable local folder, such as a folder under Documents. Double-click it. No installer or administrator access is required.
+2. **Hunger** and **Thirst** each start at **120 minutes**. Set your preferred intervals, then click **Set default** beneath each timer to keep them for this server. You can switch either reminder off.
+3. Use **Test reminder** to try your chimes and pop-up. Select **Start session** and minimize the app. If the game covers the alerts or mini HUD, use borderless windowed mode.
 
-When upgrading from an older version, the original 30-minute food and 15-minute drink presets change to 120 minutes. Other previously saved intervals carry over. An update during an active or paused session preserves its timing until you reset or reopen.
+## Timer controls
 
-Each gauge shows the percentage of the interval left until your next reminder. If both timers are due together, you get one combined alert. Preferences are saved in `%LOCALAPPDATA%\SantosVitals\settings.ini`. The app works offline and does not connect to your game or read character stats.
+| Control | What it does |
+| --- | --- |
+| **−**, **+**, arrow keys, **+5 min**, **+10 min** | Adjust the interval and remaining time by the same amount, including while paused. With 30 minutes left on a 120-minute timer, **+** now leaves 31 minutes and changes the interval to 121. |
+| Type a number | Enter 1 to 999 minutes to start a fresh countdown on just that timer. Enter applies your edit and Esc cancels it. |
+| **I ate** or **I drank** | Record the action in your session stats and restart only the corresponding timer. |
+| **Snooze** | Delay one reminder by 5 or 10 minutes. Within a minute of an alert, the delay starts immediately. Otherwise it extends the time left. Your interval and default stay the same. |
+| **Pause session** | Freeze both countdowns and the time-in-city clock. You can still log meals and drinks. |
+| **Reset** | End the session, clear its stats and reload both saved defaults. Reopening the app also loads your defaults. |
 
-Switch **Motion** off for a still dashboard and pop-ups. The app also respects the Windows animation setting. Minimizing stops the dashboard animations while the timers keep running.
+Gauges turn red over the last quarter of the countdown. A low warning pulses over the final 10%. When both timers reach zero together you get one combined reminder. The countdowns repeat automatically.
+
+## Settings
+
+- **Profiles** stores up to eight named servers. Each has separate default intervals and reminder switches. Select a server on the dashboard to switch. You'll be asked before ending an active session.
+- **Sound & alerts** has four chimes, independent hunger and thirst selections, volume and sound previews. You can also choose a local 16-bit PCM WAV up to 5 seconds and 1 MB, mono or stereo at 8–48 kHz. Keep it in place. If it goes missing, the app uses a built-in sound. Adjust the pop-up corner, size, opacity and duration from 3 to 30 seconds.
+- **HUD & tray** lets you choose bars or rings, position, size and opacity for the floating mini HUD. It stays on top and lets clicks pass through. Motion can be disabled here and respects the Windows animation setting.
+- **System tray** keeps reminders running when minimized. Click the icon to restore the app or right-click for session controls. Closing exits by default. With **Close to tray** enabled, right-click the icon and select **Exit Santos Vitals** to quit.
+
+![Mini HUD with two live countdowns](docs/mini-hud.png)
+
+### Global hotkeys
+
+Turn them on in **Settings → Hotkeys**. Click any binding and press your preferred combination to reassign it. An unavailable binding is marked in red. Press Esc to cancel an edit.
+
+| Default | Action |
+| --- | --- |
+| Ctrl + Alt + F | I ate |
+| Ctrl + Alt + D | I drank |
+| Ctrl + Alt + B | I ate and drank |
+| Ctrl + Alt + 5 | Snooze 5 minutes |
+| Ctrl + Alt + 0 | Snooze 10 minutes |
+| Ctrl + Alt + P | Start, pause or resume |
+| Ctrl + Alt + H | Toggle the mini HUD |
+
+The snooze shortcuts and tray menu target alerts from the last minute first, then the nearest timer. Tied timers snooze together.
+
+Preferences are stored in `%LOCALAPPDATA%\SantosVitals\settings.ini` and `profiles.json`. Chimes, hotkeys, pop-ups and HUD preferences apply to every server. Earlier saved defaults carry over to the first profile. The app works offline and does not connect to your game or read character stats.
 
 ## Updating
 
@@ -32,6 +63,6 @@ Click **Check for updates** at the bottom right. If there's a newer stable relea
 
 ## Source
 
-See [build, test and publishing instructions](native/BUILD.md) for the native Windows app. An optional [standalone browser version](web/index.html) is also included. Download the HTML and keep it open while playing. Browser power saving can delay reminders in background tabs. In-place updates are a Windows app feature.
+See [build, test and publishing instructions](native/BUILD.md) for the native Windows app. The [standalone HTML edition](https://raw.githubusercontent.com/JalterPlays/Santos-Vitals/main/web/index.html) includes the timer controls, profiles, chimes and session stats. Save the HTML and keep it open while playing. Its shortcuts work in the focused tab and its mini HUD stays inside the page. Desktop notifications require browser permission. Browser power saving may delay reminders in background tabs. The system tray and in-place updater are Windows features.
 
 The artwork uses [Barlow and Barlow Condensed](native/art/fonts/barlow-LICENSE.txt) and [Anton](native/art/fonts/anton-LICENSE.txt) under the SIL Open Font License. The updater uses [nlohmann/json](native/THIRD-PARTY.txt).

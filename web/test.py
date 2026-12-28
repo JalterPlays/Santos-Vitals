@@ -1,5 +1,6 @@
 """Optional browser tests. Playwright serves the built HTML entirely in memory."""
 import os
+from base64 import b64decode
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -29,12 +30,18 @@ def test_web():
             constructor(title, options) { window.lastNotice = [title, options.body] }
           }
         """)
+        page.set_default_timeout(4500)
         page.goto('https://vitals.test/')
         page.evaluate('document.fonts.ready')
         find = page.locator
 
         def click(selector):
             find(selector).click()
+
+        def settings_click(selector):
+            click('#settings')
+            click(selector)
+            click('#done')
 
         def checked(selector):
             return find(selector).get_attribute('aria-checked') == 'true'
@@ -54,11 +61,81 @@ def test_web():
             field.press('Enter')
 
         assert clocks() == ['120:00', '120:00']
+        assert find('.log').first.is_disabled() and find('.snooze select').last.is_disabled()
+        click('#start')
+        advance(90*60000)
+        assert clocks() == ['30:00', '30:00']
+        click('article:first-child .step > button:last-child')
+        assert clocks() == ['31:00', '30:00']
+        click('#start')
+        find('article:first-child input').press('ArrowDown')
+        assert clocks() == ['30:00', '30:00']
+        find('article:last-child .snooze select').select_option('5')
+        assert clocks() == ['30:00', '35:00'] and find('article:last-child input').input_value() == '120'
+        click('article:first-child .log')
+        assert clocks() == ['120:00','35:00'] and find('#meals').text_content() == '1'
+        advance(60000)
+        assert find('#elapsed').text_content() == '01:30:00'
+        click('#mini')
+        assert find('#hudView').is_visible() and find('.hudTime').all_text_contents()==clocks()
+        click('#settings')
+        click('[data-tab="display"]')
+        find('#hudStyle').select_option('1')
+        assert 'rings' in find('#hudView').get_attribute('class')
+        click('[data-tab="keys"]')
+        click('#hotkeys')
+        click('#bindings button >> nth=0')
+        page.keyboard.press('Control+Alt+k')
+        assert 'Ctrl + Alt + K' in find('#bindings').text_content()
+        click('#done')
+        page.keyboard.press('Control+Alt+k')
+        page.keyboard.press('Control+Alt+d')
+        assert find('#meals').text_content()=='2' and find('#drinks').text_content()=='1'
+        page.keyboard.press('Control+Alt+h')
+        assert find('#hudView').is_hidden()
+        click('#reset')
+        assert find('#elapsed').text_content()=='00:00:00' and find('#meals').text_content()=='0'
+        click('#settings')
+        click('[data-tab="profiles"]')
+        click('#new')
+        find('#pName').fill('Mission Row')
+        find('#pFood').fill('38')
+        find('#pDrink').fill('72')
+        click('#eDrink')
+        click('#editor .positive')
+        assert clocks()==['38:00','OFF']
+        page.reload()
+        assert clocks()==['38:00','OFF'] and find('#servers').input_value()=='1'
+        find('#servers').select_option('0')
+        assert clocks()==['120:00','120:00']
+        click('#settings')
+        find('#alertDuration').select_option('3')
+        find('#alertCorner').select_option('0')
+        find('#alertSize').select_option('125')
+        find('#alertOpacity').select_option('85')
+        find('#volume').fill('25')
+        find('.tone select').last.select_option('2')
+        with page.expect_file_chooser() as files:
+            find('.tone select').last.select_option('4')
+        wav = b64decode(find('#wood').get_attribute('src').split(',',1)[1])
+        files.value.set_files({'name':'sample.wav','mimeType':'audio/wav','buffer':wav})
+        page.wait_for_function('localStorage.getItem("tone1")==="4"')
+        assert find('.tone select').last.input_value()=='5'
+        with page.expect_file_chooser() as files:
+            find('.tone select').last.select_option('4')
+        files.value.set_files({'name':'broken.wav','mimeType':'audio/wav','buffer':b'Broken'})
+        page.wait_for_function("document.querySelector('#info').textContent.startsWith('Use a playable')")
+        assert find('.tone select').last.input_value()=='5'
+        click('#testAlert')
+        assert find('#toast').is_visible() and find('#toast').evaluate('el=>el.style.left')=='14px'
+        assert find('#bell').evaluate('a=>a.volume')==.25
+        click('#done')
+        click('#reset')
         assert find('.item').evaluate_all('items => items.every(el => el.naturalWidth > 0)')
         assert find('#bell').evaluate('el => el.duration') == 1.8
         assert page.evaluate('document.getAnimations().length') > 0
 
-        click('#motion')
+        settings_click('#motion')
         assert not checked('#motion') and page.evaluate('document.getAnimations().length') == 0
         hunger = 'article:first-child .shortcuts '
         thirst = 'article:last-child .shortcuts '
@@ -101,7 +178,9 @@ def test_web():
         advance(1800000)
         assert clocks() == ['00:23', '01:23'] and find('#state').text_content() == 'PAUSED'
         click('#start')
-        advance(23010)
+        advance(19000)
+        assert 'LOW' in find('article:first-child .percent').text_content()
+        advance(4010)
         assert clocks() == ['01:00', '01:00'] and find('#message').text_content() == 'Time to eat!'
         assert find('#toast').is_visible()
         page.wait_for_function('document.querySelector("audio").currentTime > 0', timeout=5000)
@@ -112,6 +191,10 @@ def test_web():
         assert clocks() == ['00:55', '01:55']
         edit(1, 90)
         assert clocks() == ['00:55', '90:00']
+        page.keyboard.press('Control+Alt+5')
+        assert clocks() == ['05:00', '90:00']
+        advance(300000)
+        assert clocks() == ['01:00', '85:00']
 
         click('#reset')
         assert not find('#toast').is_visible() and clocks() == ['125:00', '45:00']
@@ -120,9 +203,9 @@ def test_web():
         assert find('#message').text_content() == 'Time to drink!'
         click('article:last-child .switch')
         assert find('#start').is_disabled()
-        click('#popup')
+        settings_click('#popup')
         assert checked('#chime') and not find('#toast').is_visible()
-        click('#chime')
+        settings_click('#chime')
         assert checked('#popup') and not checked('#chime')
         page.reload()
         assert not checked('#chime') and not checked('#motion')
@@ -130,7 +213,7 @@ def test_web():
         click('article:last-child .switch')
         assert clocks() == ['OFF', '45:00']
 
-        click('#motion')
+        settings_click('#motion')
         page.emulate_media(reduced_motion='reduce')
         page.wait_for_function('document.querySelector("#motion").disabled')
         assert not checked('#motion') and page.evaluate('document.getAnimations().length') == 0
@@ -147,14 +230,22 @@ def test_web():
         click('article:first-child .switch')
         edit(0, 999)
         edit(1, 999)
-        click('#motion')
+        settings_click('#motion')
         for width in (320, 360, 385, 412, 555, 561, 580, 587, 631, 696, 706, 769, 925, 1920):
             page.set_viewport_size({'width': width, 'height': 820})
             assert page.evaluate("""() => {
-                const controls = document.querySelectorAll('button,.interval,header,.step,.shortcuts,.pref,.options,.session,footer')
+                const controls = document.querySelectorAll('button,.interval,header,.step,.shortcuts,.pref,.options,.session,footer,.quick,.counts')
                 return document.body.scrollWidth <= innerWidth &&
                   [...controls].every(el => el.scrollWidth <= el.offsetWidth + 1)
             }"""), width
+        click('#settings')
+        for width in (320, 360, 414, 540, 588, 744, 1200):
+            page.set_viewport_size({'width': width, 'height': 820})
+            for tab in ('profiles','sounds','display','keys'):
+                click('[data-tab="'+tab+'"]')
+                assert page.evaluate('''() => document.body.scrollWidth <= innerWidth &&
+                  [...document.querySelectorAll('#panel *')].every(el => !el.offsetWidth ||
+                    el.getBoundingClientRect().right <= innerWidth+1)'''), (width, tab)
         page.evaluate("""() => {
             localStorage.clear()
             localStorage.setItem('Food', '30')
@@ -172,4 +263,4 @@ def test_web():
 
 if __name__ == '__main__':
     test_web()
-    print('Browser timer, alert, animation and layout tests passed.')
+    print('Browser timers, profiles, shortcuts, HUD, alert, animation and layout tests passed.')
