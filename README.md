@@ -2,18 +2,20 @@
 
 Food and drink reminders for GTA RP. Pick two intervals, start your session and minimize the app. You'll hear a chime and see a brief pop-up when it's time to eat or drink. The pop-up lets clicks through and leaves keyboard focus in the game.
 
-**[Download SantosVitals.exe for Windows 10/11 x64](https://raw.githubusercontent.com/JalterPlays/Santos-Vitals/main/windows/SantosVitals.exe)** · [All releases](https://github.com/JalterPlays/Santos-Vitals/releases)
+**[Download SantosVitals.exe for Windows 10/11 x64](https://raw.githubusercontent.com/JalterPlays/Santos-Vitals/main/windows/SantosVitals.exe)** · [12-second demo with sound](docs/santos-vitals.mp4) · [All releases](https://github.com/JalterPlays/Santos-Vitals/releases)
 
-![Santos Vitals showing separate food and drink timers and the Check for updates button](docs/santos-vitals.png)
+![Santos Vitals at sunset with orange Hunger and blue Thirst countdown gauges](docs/santos-vitals.png)
 
 ## Getting started
 
 1. Save the EXE in a folder you can write to, such as a folder under Documents. Double-click it. No installer or admin access is required.
-2. Set each interval in minutes. The defaults are 30 for food and 15 for drinks. Turn either timer off if you only need one.
+2. Set **Hunger** and **Thirst** to any interval from 1 to 999 minutes. The defaults are 30 for food and 15 for drinks. Turn either timer off if you only need one.
 3. Use **Test reminder** to try the chime and pop-up. If an exclusive full-screen game hides the pop-up, try borderless windowed mode.
 4. Select **Start session**. You can minimize the app, pause the countdowns or reset the session. Closing the app ends the session.
 
-If both timers are due together, you get one combined alert. Preferences are saved in `%LOCALAPPDATA%\SantosVitals\settings.ini`. The app works offline and does not connect to your game.
+Each gauge shows the percentage of the interval left until your next reminder. If both timers are due together, you get one combined alert. Preferences are saved in `%LOCALAPPDATA%\SantosVitals\settings.ini`. The app works offline and does not connect to your game or read character stats.
+
+Switch **Motion** off for a still dashboard and pop-ups. The app also respects the Windows animation setting. Minimizing stops the dashboard animations while the timers keep running.
 
 ## Updating
 
@@ -26,6 +28,6 @@ Click **Check for updates** at the bottom right. If there's a newer stable relea
 
 ## Source
 
-See [build, test and publishing instructions](native/BUILD.md) for the native Windows app. An optional [standalone browser version](web/index.html) is also included. Download the HTML and keep it open while playing. In-place updates are a Windows app feature.
+See [build, test and publishing instructions](native/BUILD.md) for the native Windows app. An optional [standalone browser version](web/index.html) is also included. Download the HTML and keep it open while playing. Browser power saving can delay reminders in background tabs. In-place updates are a Windows app feature.
 
-Jersey 10 is bundled under the [SIL Open Font License](native/OFL.txt). The updater uses [nlohmann/json](native/THIRD-PARTY.txt).
+The artwork uses [Barlow and Barlow Condensed](native/art/fonts/barlow-LICENSE.txt) and [Anton](native/art/fonts/anton-LICENSE.txt) under the SIL Open Font License. The updater uses [nlohmann/json](native/THIRD-PARTY.txt).

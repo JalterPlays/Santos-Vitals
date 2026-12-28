@@ -8,6 +8,7 @@ if [[ ! -f "$json/json.hpp" ]]; then
     echo "Install nlohmann-json3-dev or set JSON_INCLUDE to its include directory." >&2
     exit 1
 fi
+if [[ ! -d node_modules/@napi-rs/canvas ]]; then npm ci --ignore-scripts --no-fund --no-audit; fi
 node assets.mjs
 # Copy just the header-only library, never the host's system C/C++ headers.
 mkdir -p build/include
@@ -16,4 +17,4 @@ x86_64-w64-mingw32-windres --preprocessor="$CXX" --preprocessor-arg=-E --preproc
 "$CXX" -std=c++17 -O2 -Wall -Wextra -Wpedantic -municode -mwindows -static -s -Ibuild/include \
     -Wl,--no-insert-timestamp,--nxcompat,--dynamicbase,--high-entropy-va \
     main.cpp install.cpp fetch.cpp release.cpp build/resources.o -o build/SantosVitals.exe \
-    -lgdiplus -lgdi32 -lwinmm -lshell32 -ldwmapi -lshcore -lwinhttp -lbcrypt -lversion
+    -lgdiplus -lgdi32 -lwinmm -lshell32 -ldwmapi -lshcore -lwinhttp -lbcrypt -lversion -lshlwapi -lmsimg32

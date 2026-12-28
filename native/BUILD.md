@@ -1,22 +1,24 @@
 # Building Santos Vitals
 
-Run from the repository root in Linux or WSL. The build uses Node.js 18+, Bash, a C++17 host compiler, MinGW-w64 for x86-64 with POSIX threads and windres, and nlohmann/json 3.11+. For example, on Debian 13 use the following commands.
+Run from the repository root in Linux or WSL. The build uses Node.js 18+ with npm, Bash, a C++17 host compiler, MinGW-w64 for x86-64 with POSIX threads and windres, and nlohmann/json 3.11+. On Debian 13 use the following commands.
 
 ```sh
-sudo apt-get install g++ g++-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64 nodejs nlohmann-json3-dev
+sudo apt-get install g++ g++-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64 nodejs npm nlohmann-json3-dev
 bash native/test.sh
 bash native/build.sh
 ```
 
-Set `JSON_INCLUDE` if the directory containing `nlohmann/json.hpp` is outside `/usr/include`. The executable at `native/build/SantosVitals.exe` needs only Windows system DLLs. The build generates pixel art, icons and a chime locally. It requires no npm modules, signing key or GitHub credentials.
+Set `JSON_INCLUDE` if the directory containing `nlohmann/json.hpp` is outside `/usr/include`. The first build runs `npm ci --ignore-scripts` in `native` to install the locked `@napi-rs/canvas` build dependency. This needs registry access or a populated npm cache. The executable at `native/build/SantosVitals.exe` needs only Windows system DLLs.
+
+The skyline illustration and licensed fonts are in [art](art). [design.mjs](design.mjs) draws the dashboard textures, title, icons and gauge layers at double resolution. [assets.mjs](assets.mjs) generates the chime and version resources. [hud.hpp](hud.hpp) and [main.cpp](main.cpp) draw the Windows interface and animate the layers. After building, run `node web/bundle.mjs` to embed the same assets in the standalone HTML file. Make browser edits in [template.html](../web/template.html).
 
 ## Publishing an update
 
 The updater checks the latest stable release of [JalterPlays/Santos-Vitals](https://github.com/JalterPlays/Santos-Vitals/releases). It accepts an attached Windows EXE, or the packaged EXE and manifest in the release's exact source commit when no assets are attached. A tag or source push alone does not distribute an in-app update.
 
 1. Bump the numbers in [version.h](version.h) to a higher numeric version. The build derives the Windows file version, app manifest, update comparison and package metadata from that file.
-2. Run `bash native/package.sh` from the repository root. It tests and builds the Windows app and writes `windows/SantosVitals.exe` and `windows/manifest.json`. Review and test the EXE on Windows. Include both files in the same commit as their source and push the commit.
-3. Create a release with the exact tag from the manifest, such as `v1.2.0`. Use the full 40-character commit ID as the target. Leave attachments empty for this method. Mark it as the latest stable release. Verify that the API returns the expected commit and tag.
+2. Run `bash native/package.sh` from the repository root. It tests and builds the Windows app, bundles `web/index.html` and writes `windows/SantosVitals.exe` and `windows/manifest.json`. Review and test the EXE on Windows. Include the generated files in the same commit as their source and push the commit.
+3. Create a release with the exact tag from the manifest, such as `v1.3.0`. Use the full 40-character commit ID as the target. Leave attachments empty for this method. Mark it as the latest stable release. Verify that the API returns the expected commit and tag.
 
 For a clean checkout of the pushed commit, the following GitHub CLI commands publish this type of release. Review the changes, target and version first. Publishing authorizes anyone clicking **Check for updates** to install the code.
 
@@ -32,5 +34,7 @@ gh api "repos/$repo/releases/latest" --jq '{tag_name,target_commitish}'
 Alternatively, attach **SantosVitals.exe** directly to the GitHub release under that exact name. The updater then requires GitHub's SHA-256 digest and asset length. For safety, any nonempty attachment list disables the manifest method. A malformed or missing executable in that list causes the update to fail.
 
 ## Validation
+
+The optional browser checks use Python 3 and Playwright. Install `playwright` in a virtual environment and run `python -m playwright install chromium`, or set `CHROMIUM` to the full path of an installed Chromium executable. Run `python web/test.py` from the repository root. It serves the bundled HTML in memory and checks timing, chimes, alerts, reduced motion, persistence and layout from 320 to 1920 pixels.
 
 The release selection tests cover numeric version comparison, malformed metadata, unpinned targets, URL restrictions and missing hashes. Test the button from an earlier build in a separate writable folder. Confirm that a running session keeps its deadlines, a paused session stays paused and the old EXE is saved as a backup. Check again from the updated version to confirm it does not restart. Offline checks should leave the current session intact. The published build has no custom server or test URL option.

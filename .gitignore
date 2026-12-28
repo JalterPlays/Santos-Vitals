@@ -3,3 +3,5 @@
 *.o
 *.bak
 *.part
+
+/native/node_modules/

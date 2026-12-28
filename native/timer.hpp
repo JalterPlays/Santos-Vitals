@@ -15,6 +15,11 @@ struct Timer {
         deadline = now + left;
     }
     int seconds() const { return int((left + 999) / 1000); }
+    double fractionLeft() const { return enabled ? double(left)/duration() : 0.; }
+    int percentLeft() const {
+        // Match the countdown's rounding so a live timer never reads 0%.
+        return enabled ? int((100*left + duration()-1)/duration()) : 0;
+    }
 };
 struct Session {
     enum class State { Ready, Running, Paused };

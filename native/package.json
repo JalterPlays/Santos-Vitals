@@ -1,0 +1,7 @@
+{
+  "name": "santos-vitals-art",
+  "private": true,
+  "type": "module",
+  "scripts": {"art": "node design.mjs"},
+  "devDependencies": {"@napi-rs/canvas": "0.1.80"}
+}

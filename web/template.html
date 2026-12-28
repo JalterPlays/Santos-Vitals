@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Santos Vitals</title>
+<link rel="icon" href="@png(badge)">
+<style>
+@font-face{font-family:Body;src:url(@font(Barlow-SemiBold))}
+@font-face{font-family:Race;src:url(@font(BarlowCondensed-BlackItalic))}
+@font-face{font-family:Dial;src:url(@font(BarlowCondensed-Bold))}
+:root{color-scheme:dark;--bg:#0b0e15;--soft:#aab2c5;--accent:#60f2c6}
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:24px 12px;background:radial-gradient(ellipse at 60% 5%,#352036,transparent 68%),#080b12;color:#f4f6fb;font:16px Body,sans-serif}
+main{width:min(744px,100%);min-width:0;background:var(--bg);border:1px solid #363747;border-radius:20px;overflow:hidden;box-shadow:0 22px 90px #0009;container-type:inline-size}
+h1,h2,p{margin:0}button,input{background:none;color:inherit;font:inherit;border:0}button{cursor:pointer;transition:transform .15s,filter .15s,background-color .15s}button:hover{filter:brightness(1.17)}button:active{transform:scale(.96)}button:focus-visible,a:focus-visible{outline:2px solid white;outline-offset:2px}button:disabled{cursor:default;filter:none;transform:none}
+.hero{aspect-ratio:744/219;background:url(@png(city)) center/100% 100%;position:relative}
+h1 img{position:absolute;width:37.1%;left:2.8%;top:1.8%;animation:arrive .6s ease-out}
+.status{position:absolute;top:64%;left:4.4%;display:flex;align-items:center;gap:1.4cqw;font:clamp(13px,2.3cqw,17px) Dial}
+#state{display:flex;align-items:center;gap:8px;color:#cdd3e2}
+#state:before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+.status:after{content:'';height:14px;width:1px;background:#ffffff56;order:1}#state{order:2}
+.live #state{color:var(--accent)}.live #state:before{animation:pulse 1.8s ease-in-out infinite}.paused #state{color:#ffa74d}
+.light,.traffic{position:absolute;background:url(@png(tail)) center/contain no-repeat;width:6%;aspect-ratio:1;transform:translate(-50%,-50%);animation:engine 2.8s infinite alternate}
+.traffic{top:70%;left:40%;opacity:0;background-image:url(@png(dot));width:1.7%;animation:cruise 4s infinite linear}
+.traffic.return{background-image:url(@png(tail));animation-direction:reverse;animation-delay:-2s}
+@keyframes cruise{0%{left:43%;top:75%;opacity:0}35%{left:40%;top:69%;opacity:1}74%{left:37.6%;top:66%;opacity:1}100%{left:38.5%;top:64%;opacity:0}}
+@keyframes engine{from{opacity:.25}to{opacity:1}}
+@keyframes arrive{from{transform:translateX(-12%);opacity:.15}}
+@keyframes pulse{50%{box-shadow:0 0 9px 4px #5ff4c58c}}
+.body{margin:-3.5% 3.22% 0;position:relative}
+section,.session,.options,footer,header,.interval,.step,.pref{display:flex;align-items:center;justify-content:space-between}
+section{gap:2.15cqw}
+article{background:url(@png(panel0)) center/100% 100%;width:49%;min-width:0;--tone:#ffa74d;position:relative;aspect-ratio:340/282}
+article+article{background-image:url(@png(panel1));--tone:#49ceff}
+header{position:absolute;left:10%;right:5.2%;height:19%;top:0;z-index:2}
+h2{font:clamp(17px,3.1cqw,23px) Race}
+.switch{width:42px;height:22px;display:block;padding:3px;background:#40485a;border-radius:20px;flex:none}
+.switch:before{display:block;content:'';width:16px;height:16px;background:#e0e4ee;border-radius:50%;transition:transform .22s ease-out}
+.switch[aria-checked=true]{background:var(--tone,var(--accent))}
+.switch[aria-checked=true]:before{transform:translateX(20px);background:#0d1922}
+.meter{width:61.75%;aspect-ratio:1;position:absolute;top:10.3%;left:19.125%;background:url(@png(track)) center/100%}
+.ring{position:absolute;inset:0;background:url(@png(gauge0)) center/100%;mask-image:conic-gradient(from 226deg,#000 var(--sweep),transparent 0)}
+article+article .ring{background-image:url(@png(gauge1))}
+@keyframes fill{from{--sweep:0deg}}
+.item{position:absolute;width:29.6%;left:35.2%;top:17.6%;animation:hoverItem 3.2s ease-in-out infinite}
+article+article .item{animation-delay:-1s}
+@keyframes hoverItem{50%{transform:translateY(-6%)}}
+.time,.percent{display:block;text-align:center;position:absolute;width:100%;top:43%;font:7.1cqw/1 Dial}
+.time.wide{font-size:6cqw;top:45%}
+.percent{top:74%;font:2.7cqw/1 Dial;color:var(--tone)}
+.off h2,.off .time{color:var(--soft)}.off .item{opacity:.35;animation:none}
+.interval{position:absolute;left:5.2%;right:5.2%;bottom:4%;height:15%;color:var(--soft);font-size:2.15cqw}
+.step{background:#0d111a;border:1px solid #32394a;border-radius:10px;width:60%;height:100%;padding:4px;gap:2px}
+.step:focus-within{border-color:var(--tone)}.step button{background:#282f40;border-radius:6px;color:white;font-size:21px;height:100%;aspect-ratio:1;line-height:1;padding:0}
+.step label{white-space:nowrap;color:#d4daea}.step input{padding:0;width:2.1em;color:white;text-align:right;font-size:1.125em;appearance:textfield;outline:none}
+input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{appearance:none}
+.session,.options{gap:14px;margin-top:16px}.session button,.test{display:flex;align-items:center;justify-content:center;gap:11px}
+.session button{height:56px;font:26px Race;border-radius:11px}
+#start{background:#60f2c6 url(@png(play)) center/100% 100%;color:#0b2624;flex:1;position:relative;overflow:hidden}
+#start:before{content:'';border:10px solid transparent;border-left:16px solid;width:0;margin-right:-8px}
+.live #start:before{width:5px;height:18px;border:0;border-inline:5px solid;margin-right:0}
+#start:after{content:'';position:absolute;inset:0 auto 0 0;width:28%;background:url(@png(glint)) center/cover;animation:shine 6.5s infinite;pointer-events:none}
+@keyframes shine{0%{transform:translateX(-100%)}22%,100%{transform:translateX(400%)}}
+#start:disabled{background:#222a38;color:#aab2c5}#start:disabled:after,#start:disabled:before{display:none}
+#reset{width:25%;background:#202534;border:1px solid #373e50;font-size:22px}
+#reset img,.test img,.version img{width:20px}
+.options{border:1px solid #2a2f3c;border-radius:13px;background:#151923;min-height:62px;padding:10px 17px;gap:12px}
+.pref{gap:8px;justify-content:flex-start}
+.pref svg{height:20px;width:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;color:#c7cddc}
+.test{background:#222a38;border:1px solid #40495a;border-radius:8px;padding:8px 15px;font-size:15px;gap:8px}
+footer{color:var(--soft);font-size:14px;gap:15px;min-height:51px}
+.version{display:flex;align-items:center;gap:8px;white-space:nowrap}
+footer a{color:var(--accent);text-decoration:none}footer a:hover{text-decoration:underline}
+#note{font-size:13px;color:var(--soft);text-align:center}
+#toast{position:fixed;right:18px;bottom:18px;display:flex;align-items:center;gap:12px;background:#151923;border:1px solid #32394a;box-shadow:0 12px 54px #0009;padding:14px 21px 20px 14px;border-radius:14px;max-width:calc(100% - 36px);pointer-events:none;font-size:21px;animation:toast 8s both;z-index:5}
+#toast[hidden]{display:none}#toast img{width:54px}#toast small{display:block;color:var(--accent);font:16px Dial;margin-bottom:6px}
+#toast:after{content:'';background:var(--accent);height:3px;position:absolute;left:15px;right:15px;bottom:10px;transform-origin:left;animation:progress 8s linear both}
+@keyframes progress{to{transform:scaleX(0)}}@keyframes toast{0%,100%{transform:translateY(22px);opacity:0}5%,95%{transform:none;opacity:1}}
+@container(max-width:680px){
+  .pref{gap:6px}.options{font-size:14px;padding-inline:10px}.pref svg{display:none}
+  .step{padding:2px}.step button{font-size:17px}
+}
+@container(max-width:555px){
+  .body{margin:-1% 3% 0}.hero{background-size:cover;aspect-ratio:2.68}.status{top:74%;gap:6px}
+  .light,.traffic{display:none}h1 img{width:44%;top:4%;left:2%}
+  article{aspect-ratio:auto;height:calc(40cqw + 112px);background-size:cover;border-radius:14px;border:1px solid #353a49;overflow:hidden}
+  article:before{content:'';position:absolute;inset:0;background:linear-gradient(to top,#151923 92px,transparent 128px)}
+  header{height:38px;background:#191d28;inset:0 0 auto;padding:0 9px}
+  h2:before{content:'';display:inline-block;width:7px;margin-right:5px;height:11px;transform:skew(-17deg);background:linear-gradient(to right,var(--tone) 38%,transparent 38% 62%,var(--tone) 62%)}
+  .interval{border-top:1px solid #313643;padding-top:6px}
+  .meter{top:34px;width:94%;left:3%}
+  .time{font-size:10.5cqw}.time.wide{font-size:8.75cqw}.percent{font-size:4.3cqw}
+  .interval{flex-direction:column;bottom:9px;height:65px;gap:5px;font-size:14px}
+  .step{width:100%;height:36px}.step button{width:29px;height:29px}.step input{width:33px}
+  .session,.options{gap:9px;margin-top:12px}.session button{font-size:21px;height:47px}
+  #reset{width:29%;font-size:18px;gap:6px}#reset img{width:16px}
+  .options{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:13px}
+  .pref{justify-content:space-between}.test{font-size:13px;gap:4px;padding:6px 4px}.test img{width:16px}
+  footer{flex-wrap:wrap;font-size:13px;gap:8px;padding:12px 2px}
+  #note{order:3;width:100%;text-align:left}
+}
+@media(max-width:560px){body{padding:0;background:var(--bg);display:block}main{border:none;border-radius:0}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+.still *,.still *:before,.still *:after{animation:none!important;transition:none!important}
+footer .pref{margin-left:auto}
+footer a{white-space:nowrap}
+#alerts{width:32px;height:18px}
+#alerts:before{height:12px;width:12px}
+#alerts[aria-checked=true]:before{transform:translateX(14px)}
+#note:empty{display:none}
+#note{padding:0 0 14px;line-height:1.5}
+.meter{transition:--sweep .24s linear;animation:fill .85s cubic-bezier(.16,.8,.3,1)}
+@property --sweep{syntax:'<angle>';inherits:true;initial-value:0deg}
+.spark{position:absolute;inset:0;transform:rotate(calc(136deg + var(--sweep)))}
+.spark:before{content:'';position:absolute;width:12%;aspect-ratio:1;top:44%;left:84%;background:url(@png(dot)) center/contain}
+.off .spark{display:none}
+.live .spark:before{animation:beam 1.4s infinite alternate}
+@keyframes beam{to{transform:scale(1.35);opacity:.65}}
+#toast{--tint:var(--accent)}#toast small{color:var(--tint)}#toast:after{background:var(--tint)}
+#toast .icons{position:relative;display:flex;align-items:center;flex-shrink:0}
+.icons img+img{margin-left:-30px;margin-top:19px;width:46px!important}
+.icons img:has(+img){margin-top:-12px}
+@container(max-width:515px){
+  footer{justify-content:space-between}.version{gap:5px}.version img{width:16px}
+  footer .pref{margin-left:0;order:3;width:100%;justify-content:center}
+}
+@container(max-width:355px){
+  .switch{width:35px;height:20px}.switch:before{width:14px;height:14px}.switch[aria-checked=true]:before{transform:translateX(15px)}
+  .step{gap:0}.step button{width:24px}.step input{width:30px}h2{font-size:16px}
+  .session button{font-size:18px;gap:7px}#reset{font-size:16px}.options{padding:10px;gap:8px}.test{gap:3px}
+}
+</style>
+<body>
+<main>
+  <div class="hero">
+    <h1><img src="@png(brand)" alt="Santos Vitals"></h1>
+    <div class="status">GTA RP<span id="state" role="status">STANDBY</span></div>
+    <i class="light" style="left:63.85%;top:58.9%"></i><i class="light" style="left:65.19%;top:58.45%"></i>
+    <i class="light" style="left:72.72%;top:57.08%"></i><i class="light" style="left:74.86%;top:56.62%"></i>
+    <i class="traffic"></i><i class="traffic return"></i>
+  </div>
+  <div class="body">
+    <section aria-label="Reminder timers"></section>
+    <div class="session">
+      <button id="start">START SESSION</button>
+      <button id="reset"><img src="@png(reset)" alt="">RESET</button>
+    </div>
+    <div class="options">
+      <div class="pref">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 9h5l6-5v16l-6-5H2zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg>
+        Chime<button class="switch" role="switch" aria-label="Chime" id="chime" aria-checked="true"></button>
+      </div>
+      <div class="pref">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 17c0-3 2-2 2-8a6 6 0 0 1 12 0c0 6 2 5 2 8zM12 3V1M9.5 20q2.5 4 5 0"/></svg>
+        Pop-up<button class="switch" role="switch" aria-label="Pop-up" id="popup" aria-checked="true"></button>
+      </div>
+      <div class="pref">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m1 5 7 7-7 7M8 5l7 7-7 7M15 5l7 7-7 7"/></svg>
+        Motion<button class="switch" role="switch" aria-label="Motion" id="motion" aria-checked="true"></button>
+      </div>
+      <button id="test" class="test"><img src="@png(test)" alt="">Test reminder</button>
+    </div>
+    <footer>
+      <div class="version"><img alt="" src="@png(badge)">Santos Vitals &nbsp;v@version</div>
+      <div class="pref">Desktop alerts<button id="alerts" class="switch" role="switch" aria-label="Desktop alerts" aria-checked="false"></button></div>
+      <a href="https://raw.githubusercontent.com/JalterPlays/Santos-Vitals/main/windows/SantosVitals.exe">Windows app ↓</a>
+    </footer>
+    <div id="note" role="status"></div>
+  </div>
+</main>
+<div id="toast" role="alert" hidden>
+  <span class="icons"></span><div><small>SANTOS VITALS &nbsp; / &nbsp; GTA RP</small><span id="message"></span></div>
+</div>
+<audio id="bell" preload="auto" src="@bell"></audio>
+<script>
+'use strict';
+const $=selector=>document.querySelector(selector);
+const note=$('#note'),start=$('#start'),toast=$('#toast'),bell=$('#bell');
+const load=(key,defaultValue)=>{
+  try{return localStorage.getItem(key)??defaultValue}catch{return defaultValue}
+};
+const save=(key,value)=>{try{localStorage.setItem(key,value)}catch{}};
+const images=['@png(burger)','@png(soda)'];
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let running=false,paused=false,desktop=false,hideTimer;
+const prefs={};
+for(const key of ['chime','popup','motion'])prefs[key]=load(key,'true')==='true';
+if(!prefs.chime&&!prefs.popup)prefs.popup=true;
+
+function syncPreferences(){
+  for(const key of Object.keys(prefs)){
+    const on=prefs[key]&&(key!=='motion'||!reduced.matches);
+    $('#'+key).setAttribute('aria-checked',on);
+  }
+  $('#motion').disabled=reduced.matches;
+  $('#motion').title=reduced.matches?'Animations are off in your system settings.':'Animate the dashboard and reminders';
+  document.body.classList.toggle('still',!prefs.motion||reduced.matches);
+}
+for(const key of Object.keys(prefs))$('#'+key).onclick=()=>{
+  prefs[key]=!prefs[key];
+  if(!prefs.popup&&!prefs.chime)prefs[key==='popup'?'chime':'popup']=true;
+  if(!prefs.popup)hideToast();
+  if(!prefs.chime)bell.pause();
+  for(const option of Object.keys(prefs))save(option,prefs[option]);
+  syncPreferences();
+};
+reduced.addEventListener('change',syncPreferences);
+syncPreferences();
+
+function createTimer(key,i){
+  const title=i?'THIRST':'HUNGER',def=i?15:30;
+  const el=document.createElement('article');
+  el.innerHTML=`<header><h2>${title}</h2><button class="switch" role="switch" aria-label="${title} reminders"></button></header>
+    <div class="meter">
+      <div class="ring"></div><div class="spark"></div><img class="item" alt="">
+      <div class="time" role="timer" aria-label="${key} countdown"></div><div class="percent"></div>
+    </div>
+    <div class="interval">Remind every<div class="step">
+      <button aria-label="Decrease ${key} interval">−</button>
+      <label><input type="number" min="1" max="999" inputmode="numeric" aria-label="${key} minutes"> min</label>
+      <button aria-label="Increase ${key} interval">+</button>
+    </div></div>`;
+  el.querySelector('.item').src=images[i];
+  $('section').append(el);
+  const [toggle,minus,plus]=el.querySelectorAll('button'),input=el.querySelector('input');
+  const minutes=n=>Math.max(1,Math.min(999,Math.round(n)));
+  const t={
+    el,toggle,meter:el.querySelector('.meter'),time:el.querySelector('.time'),percent:el.querySelector('.percent'),
+    min:minutes(Number(load(key,def))||def),on:load(key+'Enabled','true')==='true',
+    reset(){this.duration=this.left=this.min*60000;this.end=Date.now()+this.left}
+  };
+  input.value=t.min;
+  t.reset();
+  function edit(n){
+    const value=Number.isFinite(n)?minutes(n):t.min;
+    input.value=value;
+    if(value===t.min)return;
+    t.min=value;save(key,t.min);t.reset();tick();
+  }
+  minus.onclick=()=>edit(t.min-1);
+  plus.onclick=()=>edit(t.min+1);
+  input.onfocus=()=>input.select();
+  input.onchange=input.onblur=()=>edit(input.valueAsNumber);
+  input.onkeydown=e=>{
+    if(e.key==='Escape')input.value=t.min;
+    if(e.key==='Enter'||e.key==='Escape')input.blur();
+  };
+  toggle.onclick=()=>{
+    t.on=!t.on;
+    save(key+'Enabled',t.on);t.reset();
+    if(!timers.some(a=>a.on))reset();
+    else tick();
+  };
+  return t;
+}
+const timers=['Food','Drink'].map(createTimer);
+
+function hideToast(){
+  clearTimeout(hideTimer);
+  toast.hidden=true;
+}
+function showToast(due,message){
+  hideToast();
+  $('#message').textContent=message;
+  $('.icons').replaceChildren(...due.map(i=>{
+    const img=new Image();
+    img.src=images[i];img.alt='';return img;
+  }));
+  toast.style.setProperty('--tint',due.length===2?'var(--accent)':due[0]?'#49ceff':'#ffa74d');
+  void toast.offsetHeight; // Restart the animation when testing twice in succession.
+  toast.hidden=false;
+  hideTimer=setTimeout(hideToast,8000);
+}
+function remind(due){
+  const msg='Time to '+due.map(i=>i?'drink':'eat').join(' and ')+'!';
+  if(prefs.popup)showToast(due,msg);
+  if(prefs.chime){
+    bell.currentTime=0;
+    bell.play().catch(()=>{
+      note.textContent='Sound is blocked. Allow audio in your browser to hear the chime.';
+      if(!prefs.popup)showToast(due,msg);
+    });
+  }
+  if(desktop)try{
+    new Notification('Santos Vitals',{body:msg,tag:'santos-vitals'});
+  }catch{setDesktop(false);note.textContent='Desktop alerts are unavailable in this browser.'}
+}
+function tick(){
+  const now=Date.now(),due=[];
+  timers.forEach((t,i)=>{
+    if(running&&t.on){
+      if(now>=t.end){
+        due.push(i);
+        t.end=now+t.duration-(now-t.end)%t.duration;
+      }
+      t.left=Math.min(t.duration,t.end-now);
+    }
+    const s=Math.ceil(t.left/1000);
+    if(s===t.lastSecond&&t.on===t.lastEnabled&&t.duration===t.lastDuration)return;
+    t.lastSecond=s;t.lastEnabled=t.on;t.lastDuration=t.duration;
+    t.toggle.setAttribute('aria-checked',t.on);
+    t.el.classList.toggle('off',!t.on);
+    t.time.classList.toggle('wide',t.on&&s>=6000);
+    t.time.textContent=t.on?[Math.floor(s/60),s%60].map(x=>String(x).padStart(2,'0')).join(':'):'OFF';
+    t.percent.textContent=t.on?Math.ceil(t.left*100/t.duration)+'%':'';
+    t.meter.style.setProperty('--sweep',(t.on?268*t.left/t.duration:0)+'deg');
+  });
+  if(due.length)remind(due);
+  document.body.classList.toggle('live',running);
+  document.body.classList.toggle('paused',paused);
+  start.disabled=!timers.some(t=>t.on);
+  const action=start.disabled?'ENABLE A REMINDER':running?'PAUSE SESSION':paused?'RESUME SESSION':'START SESSION';
+  const state=running?'IN SESSION':paused?'PAUSED':'STANDBY';
+  if(start.textContent!==action)start.textContent=action;
+  if($('#state').textContent!==state)$('#state').textContent=state;
+}
+start.onclick=()=>{
+  if(running)tick();
+  else{
+    const now=Date.now();
+    timers.forEach(t=>t.end=now+t.left);
+  }
+  running=!running;paused=!running;tick();
+};
+function reset(){
+  running=paused=false;timers.forEach(t=>t.reset());hideToast();tick();
+}
+$('#reset').onclick=reset;
+$('#test').onclick=()=>{
+  const active=[0,1].filter(i=>timers[i].on);
+  remind(active.length?active:[0,1]);
+};
+function setDesktop(on){
+  desktop=on;
+  $('#alerts').setAttribute('aria-checked',on);
+  note.textContent=on?'Keep this tab open during your session.':'';
+}
+$('#alerts').onclick=async()=>{
+  if(desktop)return setDesktop(false);
+  try{
+    if('Notification' in window&&await Notification.requestPermission()==='granted')return setDesktop(true);
+  }catch{}
+  note.textContent='Desktop alerts need browser permission and support. You can still use in-app reminders.';
+};
+tick();
+setInterval(()=>{if(running)tick()},200);
+document.addEventListener('visibilitychange',tick);
+</script>
+</body>
+</html>

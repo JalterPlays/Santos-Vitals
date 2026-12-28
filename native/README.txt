@@ -3,7 +3,7 @@ Santos Vitals for Windows 10/11 (x64)
 
 Double-click SantosVitals.exe. There is no installer or browser to set up.
 
-1. Set Food and Drink to the number of minutes between reminders (1 to
+1. Set Hunger and Thirst to the number of minutes between reminders (1 to
    999). Click a number and type, use the arrow keys, or use + and -.
    Press Enter to save an edit or Escape to cancel it.
 2. Use Test reminder to check the sound and pop-up. Switch either one off
@@ -14,6 +14,12 @@ Double-click SantosVitals.exe. There is no installer or browser to set up.
    combined alert. Pause freezes the remaining time. Reset restores both
    full intervals and stops the session. Editing a length restarts only
    that timer.
+5. Use Motion to turn off dashboard and pop-up animations. The switch
+   follows Windows when system animations are disabled. Minimizing the
+   app stops dashboard animation and keeps your timers running.
+
+The gauges show how much time is left until the next reminder. Santos
+Vitals works independently of the game and cannot read character stats.
 
 The pop-up stays for eight seconds near the lower right of the active
 monitor. It lets mouse clicks through and doesn't take keyboard focus.
@@ -25,8 +31,9 @@ Settings are stored in %LOCALAPPDATA%\SantosVitals\settings.ini. To remove
 the app, close it and delete the EXE. Delete that settings folder too if
 you want to forget your preferences. Santos Vitals does not run on startup.
 
-Jersey 10 is distributed under the SIL Open Font License 1.1. The license
-is included in the executable as resource 112 and in OFL.txt.
+Barlow, Barlow Condensed and Anton use the SIL Open Font License 1.1.
+Their notices are in executable resources 112 and 118 and in the files
+barlow-LICENSE.txt and anton-LICENSE.txt.
 
 Updates
 -------

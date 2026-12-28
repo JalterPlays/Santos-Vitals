@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 bash native/test.sh
 bash native/build.sh
+node web/bundle.mjs
 mkdir -p windows
 cp native/build/SantosVitals.exe windows/SantosVitals.exe
 chmod 644 windows/SantosVitals.exe
