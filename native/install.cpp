@@ -64,12 +64,12 @@ bool verifiedFile(HANDLE file,const Release& release){
 }
 
 bool startReplacement(const std::wstring& path,const Release& release,std::wstring& args,
-                      bool minimized,HANDLE ready,HANDLE proceed){
+                      WORD show,HANDLE ready,HANDLE proceed){
     PROCESS_INFORMATION pi{};
     STARTUPINFOW si{};
     si.cb=sizeof si;
     si.dwFlags=STARTF_USESHOWWINDOW;
-    si.wShowWindow=minimized?SW_SHOWMINNOACTIVE:SW_SHOWNORMAL;
+    si.wShowWindow=show;
     {
         Handle locked(CreateFileW(path.c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,
                                   FILE_FLAG_OPEN_REPARSE_POINT,nullptr));
@@ -97,7 +97,7 @@ struct Temp {
 };
 }
 
-Stage install(const Job& job,const Session& session,bool minimized) {
+Stage install(const Job& job,const Session& session,WORD show) {
     if(job.stage!=Stage::Ready || !job.release || job.release->version<=installed ||
        !matches(*job.release,job.bytes))return Stage::VerificationFailed;
 
@@ -134,7 +134,7 @@ Stage install(const Job& job,const Session& session,bool minimized) {
     if(MoveFileExW(stage.path.c_str(),self.c_str(),MOVEFILE_WRITE_THROUGH)){
         stage.owned=false;
         try{
-            if(startReplacement(self,*job.release,args,minimized,ready.h,proceed.h))return Stage::Ready;
+            if(startReplacement(self,*job.release,args,show,ready.h,proceed.h))return Stage::Ready;
         }catch(...){ /* Always attempt rollback before returning. */ }
         if(!MoveFileExW(self.c_str(),stage.path.c_str(),MOVEFILE_WRITE_THROUGH))return Stage::RestoreFailed;
         stage.owned=true;

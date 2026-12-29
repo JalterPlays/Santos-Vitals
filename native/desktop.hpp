@@ -18,7 +18,7 @@ void registerShortcuts(){
         registered[i]=RegisterHotKey(mainWin,keyBase+i,k.mods|MOD_NOREPEAT,k.key)!=0;
         problem|=!registered[i];
     }
-    if(problem&&!checking)updateFeedback(L"Shortcut in use. See Settings > Hotkeys.",orange,8000);
+    if(problem&&footerAvailable())updateFeedback(L"Shortcut in use. See Settings > Hotkeys.",orange,8000);
 }
 std::wstring keyLabel(Shortcut k){
     std::wstring label;
@@ -30,7 +30,7 @@ std::wstring keyLabel(Shortcut k){
     return label;
 }
 void acknowledge(const std::wstring& text,int mask,bool background,bool success=true){
-    if(!checking)updateFeedback(text,success?mint:orange,3200);
+    if(footerAvailable())updateFeedback(text,success?mint:orange,3200);
     // Acknowledgements must never obscure a different reminder still on screen.
     if(IsWindowVisible(toast)&&toastFeedback.empty()){
         if(!mask||(toastMask&~mask))return;
@@ -176,7 +176,7 @@ bool applyProfile(int next){
         for(int i=0;i<2;i++){setEdit(i);fillFrom(i,0);}
     }
     bool saved=saveAll();
-    if(saved&&!checking)updateFeedback(L"Using "+prefs.active().name+L".",mint,3500);
+    if(saved&&footerAvailable())updateFeedback(L"Using "+prefs.active().name+L".",mint,3500);
     updateView();return saved;
 }
 void showProfiles(){

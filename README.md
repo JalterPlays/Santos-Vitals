@@ -29,8 +29,16 @@ Gauges turn red over the last quarter of the countdown. A low warning pulses ove
 
 - **Profiles** stores up to eight named servers. Each has separate default intervals and reminder switches. Select a server on the dashboard to switch. You'll be asked before ending an active session.
 - **Sound & alerts** has four chimes, independent hunger and thirst selections, volume and sound previews. You can also choose a local 16-bit PCM WAV up to 5 seconds and 1 MB, mono or stereo at 8–48 kHz. Keep it in place. If it goes missing, the app uses a built-in sound. Adjust the pop-up corner, size, opacity and duration from 3 to 30 seconds.
-- **HUD & tray** lets you choose bars or rings, position, size and opacity for the floating mini HUD. It stays on top and lets clicks pass through. Motion can be disabled here and respects the Windows animation setting.
+- **HUD & tray** lets you choose bars or rings, position, size and opacity for the floating mini HUD. You can also control launch updates and motion. Animations respect the Windows animation setting.
 - **System tray** keeps reminders running when minimized. Click the icon to restore the app or right-click for session controls. Closing exits by default. With **Close to tray** enabled, right-click the icon and select **Exit Santos Vitals** to quit.
+
+### Move the mini HUD
+
+[Watch the 16-second walkthrough](docs/move-hud.mp4)
+
+Turn on **Mini HUD** and keep Santos Vitals in front. Six dots appear beside the HUD status. Drag anywhere on the HUD to move it, even to another monitor. Release to save the position or press Esc during the drag to cancel. Switch back to your game or minimize Santos Vitals and clicks pass through again. Reminders always let clicks through.
+
+Choose **Settings → HUD & tray → Position** to snap back to a corner. If you disconnect a display, the HUD stays accessible on your primary screen.
 
 ![Mini HUD with two live countdowns](docs/mini-hud.png)
 
@@ -54,15 +62,16 @@ Preferences are stored in `%LOCALAPPDATA%\SantosVitals\settings.ini` and `profil
 
 ## Updating
 
-Click **Check for updates** at the bottom right. If there's a newer stable release, the app verifies it, replaces the EXE and reopens automatically. Running timers keep their deadlines. Paused timers stay paused. If you're using an earlier build without this button, download the current EXE above once.
+**Upgrading from v1.5.0?** Click **Check for updates** once. Starting with v1.6.0, Santos Vitals checks GitHub in the background each time you launch the Windows app. You can disable **Settings → HUD & tray → Check for updates on launch** and use the manual button at any time.
 
-- Only a button click starts an update check. The Windows app requests this repository's latest published stable release over HTTPS. It sends no settings or game information.
+- When a newer stable release is available, the app verifies it, replaces the EXE and reopens automatically. Finish any settings edits and return to the dashboard to let it restart. Running timers keep their deadlines and paused timers stay paused. The automatic restart skips the launch check.
+- The app requests this repository's latest published stable release over HTTPS. It sends no settings or game information. You can still use reminders offline.
 - Updates must match the expected release URL, filename, size, SHA-256 digest from the release or its pinned manifest, Windows app identity and version. The app rejects older versions, prereleases and malformed downloads. This trusts GitHub and the repository's release publishers. The EXE is unsigned and Windows may show an unknown-publisher warning.
 - A versioned `.bak` file keeps the previous EXE. If the replacement fails to start, the app attempts to restore it. After a successful update you can delete the old backup. For manual recovery, close the app and rename the backup to an unused `.exe` filename.
 - If the check fails, try again later or use the [release page](https://github.com/JalterPlays/Santos-Vitals/releases/latest). For installation errors, move the EXE to a writable local folder and retry.
 
 ## Source
 
-See [build, test and publishing instructions](native/BUILD.md) for the native Windows app. The [standalone HTML edition](https://raw.githubusercontent.com/JalterPlays/Santos-Vitals/main/web/index.html) includes the timer controls, profiles, chimes and session stats. Save the HTML and keep it open while playing. Its shortcuts work in the focused tab and its mini HUD stays inside the page. Desktop notifications require browser permission. Browser power saving may delay reminders in background tabs. The system tray and in-place updater are Windows features.
+See [build, test and publishing instructions](native/BUILD.md) for the native Windows app. The [standalone HTML edition](https://raw.githubusercontent.com/JalterPlays/Santos-Vitals/main/web/index.html) includes the timer controls, profiles, chimes and session stats. Save the HTML and keep it open while playing. Its shortcuts work in the focused tab and you can drag its mini HUD within the page. Desktop notifications require browser permission. Browser power saving may delay reminders in background tabs. The system tray and in-place updater are Windows features.
 
 The artwork uses [Barlow and Barlow Condensed](native/art/fonts/barlow-LICENSE.txt) and [Anton](native/art/fonts/anton-LICENSE.txt) under the SIL Open Font License. The updater uses [nlohmann/json](native/THIRD-PARTY.txt).

@@ -5,7 +5,7 @@ enum SettingId {
     SServer=110,SNew=118,SName,SFood,SDrink,SEatOn,SDrinkOn,SSave,SDelete,
     SSounds=130,SFoodTone,SDrinkTone,SFoodTest,SDrinkTest,SVolume,SPopups,SShowTest,
     SAlertCorner,SAlertSize,SAlertDuration,SAlertOpacity,SHudOn=145,SHudLayout,SHudCorner,
-    SHudSize,SHudOpacity,SMinTray,SCloseTray,SMotion,SKeyToggle=155,SResetKeys,SBind=160,SEnd=SBind+hotkeyCount
+    SHudSize,SHudOpacity,SMinTray,SCloseTray,SMotion,SLaunchUpdates,SKeyToggle=155,SResetKeys,SBind=160,SEnd=SBind+hotkeyCount
 };
 enum class Kind { Plain,Primary,Picker,On,Off,Tab,Selected,Remove,Edit };
 struct Setting {
@@ -63,11 +63,13 @@ void field(int id,Box b,std::wstring label,Kind type=Kind::Plain,int icon=-1,boo
     case SHudLayout:context=L"Layout";break;
     case SHudSize:case SAlertSize:context=L"Size";break;
     case SHudOpacity:case SAlertOpacity:context=L"Opacity";break;
-    case SHudCorner:case SAlertCorner:context=L"Corner";break;
+    case SHudCorner:context=L"HUD position";break;
+    case SAlertCorner:context=L"Corner";break;
     case SAlertDuration:context=L"Show for";break;
     case SMinTray:context=L"Minimize to tray";break;
     case SCloseTray:context=L"Close to tray";break;
     case SMotion:context=L"Motion";break;
+    case SLaunchUpdates:context=L"Check for updates on launch";break;
     case SKeyToggle:context=L"Global hotkeys";break;
     }
     if(id>=SBind&&id<SEnd)context=actions[id-SBind];
@@ -118,12 +120,13 @@ void fillSettings(){
     }else if(page==3){
         toggleField(SHudOn,216,prefs.hud);
         field(SHudLayout,{48,304,314,38},prefs.hudStyle?L"Rings":L"Bars",Kind::Picker);
-        field(SHudCorner,{382,304,314,38},corners[prefs.hudCorner],Kind::Picker);
+        field(SHudCorner,{382,304,314,38},prefs.hudPosition.custom()?L"Custom":corners[prefs.hudCorner],Kind::Picker);
         field(SHudSize,{48,384,314,38},percent(prefs.hudSize),Kind::Picker);
         field(SHudOpacity,{382,384,314,38},percent(prefs.hudOpacity),Kind::Picker);
-        toggleField(SMinTray,522,prefs.minTray);
-        toggleField(SCloseTray,579,prefs.closeTray);
-        toggleField(SMotion,636,motionOn&&systemMotion,systemMotion);
+        toggleField(SMinTray,507,prefs.minTray);
+        toggleField(SCloseTray,553,prefs.closeTray);
+        toggleField(SMotion,599,motionOn&&systemMotion,systemMotion);
+        toggleField(SLaunchUpdates,645,prefs.checkOnLaunch);
     }else{
         toggleField(SKeyToggle,216,prefs.hotkeys);
         for(int i=0;i<hotkeyCount;i++)
@@ -233,16 +236,18 @@ void paintSettings(Surface& s){
     }else if(page==3){
         panel(198,250);panel(465,233);
         heading(48,210,L"MINI HUD");
-        help(48,244,L"Always on top and click-through. Try borderless mode in game.");
-        label(48,274,L"Layout");label(382,274,L"Screen corner");
+        help(48,244,L"Drag while Santos Vitals is active. Clicks pass through in game.",640);
+        label(48,274,L"Layout");label(382,274,L"Position");
         label(48,354,L"Size");label(382,354,L"Opacity");
-        heading(48,475,L"DESKTOP");
-        label(48,519,L"Minimize to tray",420,ink);
-        help(48,541,L"Hide the taskbar button while reminders keep running.");
-        label(48,576,L"Close to tray",420,ink);
-        help(48,598,L"Keep running after closing. Right-click the tray icon to exit.");
-        label(48,633,L"Motion",420,ink);
-        help(48,655,systemMotion?L"Animate gauges, city lights, low warnings and alerts.":L"Windows has turned off animations.");
+        heading(48,470,L"DESKTOP");
+        label(48,503,L"Minimize to tray",420,ink);
+        help(48,523,L"Hide the taskbar button while reminders keep running.");
+        label(48,549,L"Close to tray",420,ink);
+        help(48,569,L"Keep running after closing. Right-click the tray icon to exit.");
+        label(48,595,L"Motion",420,ink);
+        help(48,615,systemMotion?L"Animate gauges, city lights, low warnings and alerts.":L"Windows has turned off animations.");
+        label(48,641,L"Check for updates on launch",490,ink);
+        help(48,661,L"Verify and install new stable releases from GitHub automatically.");
         if(!trayAdded)foot=L"Tray unavailable. Minimize keeps the taskbar button and Close exits.";
     }else{
         panel(198,500);
@@ -390,8 +395,10 @@ void settingsCommand(int id){
     case SShowTest:command(Test);return;
     case SAlertCorner:case SHudCorner:{
         auto& corner=id==SAlertCorner?prefs.alertCorner:prefs.hudCorner;
-        int i=choose(id,{corners[0],corners[1],corners[2],corners[3]},corner);
+        bool custom=id==SHudCorner&&prefs.hudPosition.custom();
+        int i=choose(id,{corners[0],corners[1],corners[2],corners[3]},custom?-1:corner);
         if(i<0)return;
+        if(id==SHudCorner)prefs.hudPosition={};
         corner=i;break;
     }
     case SAlertDuration:if(!selectNumber(id,prefs.alertDuration,{3,5,8,10,12,15,20,30},L" seconds"))return;break;
@@ -408,6 +415,14 @@ void settingsCommand(int id){
     case SMinTray:prefs.minTray=!prefs.minTray;break;
     case SCloseTray:prefs.closeTray=!prefs.closeTray;break;
     case SMotion:if(systemMotion)motionOn=!motionOn;configureMotion();break;
+    case SLaunchUpdates:
+        prefs.checkOnLaunch=!prefs.checkOnLaunch;
+        if(!prefs.checkOnLaunch&&checking&&checking->automatic){
+            bool clearProgress=!footerAvailable();
+            checking.reset();
+            if(clearProgress)updateFeedback(L"");else syncCheckButton();
+        }
+        break;
     case SKeyToggle:prefs.hotkeys=!prefs.hotkeys;registerShortcuts();break;
     case SResetKeys:prefs.keys=defaultKeysRP;registerShortcuts();break;
     default:return;

@@ -78,6 +78,9 @@ HANDLE fonts[4]{};
 Session session;
 std::shared_ptr<update::Job> checking;
 update::Stage lastStage=update::Stage::Checking;
+bool footerAvailable(){
+    return !checking||(checking->automatic&&lastStage==update::Stage::Checking);
+}
 std::wstring updateMessage;
 Ms clearMessageAt=0;
 int messageColor=muted;
@@ -504,19 +507,24 @@ void tick(){
         }
     }
 }
+void syncCheckButton(){
+    EnableWindow(controls[Check],!checking);
+    InvalidateRect(controls[Check],nullptr,FALSE);
+}
 void updateFeedback(const std::wstring& message,int tint,Ms duration){
     updateMessage=message;messageColor=tint;sceneDirty=true;
     clearMessageAt=duration?now()+duration:0;
-    EnableWindow(controls[Check],!checking);
-    InvalidateRect(controls[Check],nullptr,FALSE);
+    syncCheckButton();
     RECT r=rect({24,714,W-48,50});InvalidateRect(mainWin,&r,FALSE);
 }
-void startCheck(){
+void startCheck(bool automatic=false){
     if(checking)return;
     try{
-        checking=std::make_shared<update::Job>();
+        checking=std::make_shared<update::Job>(automatic);
         lastStage=update::Stage::Checking;
-        updateFeedback(L"Checking the latest release on GitHub...");
+        // Leave the footer available for startup warnings and timer feedback.
+        if(automatic)syncCheckButton();
+        else updateFeedback(L"Checking the latest release on GitHub...");
         // The worker owns only its job. Closing during a check never starts
         // a replacement, which is done exclusively by the UI thread.
         std::thread([job=checking]{update::fetch(*job);}).detach();
@@ -524,26 +532,48 @@ void startCheck(){
         checking.reset();updateFeedback(L"Could not start the check. Try again.",orange);
     }
 }
+bool busyForRestart(){
+    if(page||drag.active||GetCapture()||!IsWindowEnabled(mainWin)||edit(GetDlgCtrlID(GetFocus())))return true;
+    GUITHREADINFO info{};info.cbSize=sizeof info;
+    return GetGUIThreadInfo(GetCurrentThreadId(),&info)&&(info.flags&(GUI_INMENUMODE|GUI_INMOVESIZE));
+}
 void pollCheck(){
     using update::Stage;
     if(!checking)return;
     Stage s=checking->stage.load();
     if(s==lastStage)return;
+    // An automatic restart must not discard edits, dismiss a menu or interrupt
+    // a drag. Leave Ready pending and try again after that interaction ends.
+    if(s==Stage::Ready&&busyForRestart())return;
+    const bool keepMessage=footerAvailable()&&!updateMessage.empty();
+    const bool automatic=checking->automatic;
     lastStage=s;
     if(s==Stage::Downloading){updateFeedback(L"Downloading a newer version...");return;}
     if(s==Stage::Verifying){updateFeedback(L"Verifying the download...");return;}
     if(s==Stage::Ready){
-        SetFocus(mainWin);
+        if(automatic&&settingsWarning){
+            checking.reset();updateFeedback(L"Review unreadable profiles before updating.",orange);return;
+        }
         if(!saveAll()){checking.reset();updateFeedback(L"Could not save. Update postponed.",orange);return;}
         unregisterShortcuts();
         updateFeedback(L"Restarting with your current timers...",mint);
         RedrawWindow(mainWin,nullptr,nullptr,RDW_UPDATENOW|RDW_ALLCHILDREN);
-        try{s=update::install(*checking,session,IsIconic(mainWin)||!IsWindowVisible(mainWin));}
+        // The user may have already returned to the game during the download.
+        WORD show=IsIconic(mainWin)||!IsWindowVisible(mainWin)?SW_SHOWMINNOACTIVE:
+            GetForegroundWindow()==mainWin?SW_SHOWNORMAL:SW_SHOWNOACTIVATE;
+        try{s=update::install(*checking,session,show);}
         catch(...){s=Stage::SetupFailed;}
         if(s==Stage::Ready){DestroyWindow(mainWin);return;}
         registerShortcuts();
     }
     checking.reset();
+    if(automatic&&(s==Stage::Current||s==Stage::Offline||s==Stage::Unavailable||s==Stage::RateLimit)){
+        if(keepMessage)syncCheckButton();
+        else if(s==Stage::Current)updateFeedback(L"You're up to date.",mint,4000);
+        else if(s==Stage::RateLimit)updateFeedback(L"GitHub rate limit. Try again later.",muted,6000);
+        else updateFeedback(L"Update check unavailable. Try again later.",muted,6000);
+        return;
+    }
     switch(s){
     case Stage::Current:updateFeedback(L"You're up to date.",mint);return;
     case Stage::Unavailable:updateFeedback(L"No published release found. Try again later.",orange);return;
@@ -618,14 +648,16 @@ void command(int id){
     case LogFood:case LogDrink:executeAction(id==LogDrink,false);return;
     case SnoozeFood:case SnoozeDrink:showSnooze(id==SnoozeDrink);return;
     case HudSwitch:
-        prefs.hud=!prefs.hud;saveAll();
+        prefs.hud=!prefs.hud;
+        if(saveAll()&&footerAvailable()&&hudMovable)
+            updateFeedback(prefs.hud?L"Drag the HUD to move it. Esc cancels.":L"Mini HUD hidden.",mint,5000);
         if(page==3)fillSettings();
         break;
     case Start:sessionPulse=now();remind(session.playPause(now()));break;
     case Reset:
         session.reset();hideToast();stopSound();
         for(int j=0;j<2;j++){fillFrom(j,0);setEdit(j);}
-        if(!checking)updateFeedback(L"Session reset to saved defaults.",mint,3000);
+        if(footerAvailable())updateFeedback(L"Session reset to saved defaults.",mint,3000);
         break;
     case FoodOn:case DrinkOn:
         session.toggle(i,now());saveAll();
@@ -646,7 +678,7 @@ void command(int id){
             timer.defaultMinutes=previous;prefs.remember(session);saveSettings();
             break;
         }
-        if(!checking)updateFeedback((i?L"Thirst":L"Hunger")+std::wstring(L" default saved at ")+
+        if(footerAvailable())updateFeedback((i?L"Thirst":L"Hunger")+std::wstring(L" default saved at ")+
             std::to_wstring(timer.minutes)+L" min.",mint,3200);
         break;
     }
@@ -775,6 +807,14 @@ LRESULT CALLBACK mainProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
         }
         SetFocus(hwnd);return 0;
     }
+    case WM_MOUSEMOVE:
+        if(drag.active){moveHud(lp);return 0;}
+        break;
+    case WM_LBUTTONUP:
+        if(drag.active){moveHud(lp);finishHudDrag(true);return 0;}
+        break;
+    case WM_CANCELMODE:case WM_CAPTURECHANGED:
+        finishHudDrag(false);break;
     case WM_TIMER:
         if(wp==2)advanceFrame();
         else{
@@ -784,16 +824,21 @@ LRESULT CALLBACK mainProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
         return 0;
     case WM_DISPLAYCHANGE:
     case WM_SETTINGCHANGE:
+        finishHudDrag(false);
         configureMotion();syncHud(true);
         if(IsWindowVisible(toast))toastFrame();
         return 0;
     case WM_ACTIVATE:
+        if(LOWORD(wp)==WA_INACTIVE)finishHudDrag(false);
+        setHudMovable(LOWORD(wp)!=WA_INACTIVE&&!HIWORD(wp)&&IsWindowVisible(hwnd));
         if(LOWORD(wp)==WA_INACTIVE&&capture>=0){cancelCapture();notice(L"");fillSettings();}
         break;
     case WM_SIZE:
+        setHudMovable(wp!=SIZE_MINIMIZED&&IsWindowVisible(hwnd)&&GetForegroundWindow()==hwnd);
         if(wp==SIZE_MINIMIZED&&prefs.minTray&&trayAdded)ShowWindow(hwnd,SW_HIDE);
         configureMotion();return 0;
     case WM_SHOWWINDOW:
+        setHudMovable(wp&&!IsIconic(hwnd)&&GetForegroundWindow()==hwnd);
         if(wp)shownOnce=true;
         if(!wp)KillTimer(hwnd,2);
         else if(!page&&animated()&&!IsIconic(hwnd))SetTimer(hwnd,2,16,nullptr);
@@ -811,6 +856,9 @@ LRESULT CALLBACK mainProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
     return DefWindowProcW(hwnd,msg,wp,lp);
 }
 bool handleInput(MSG& m){
+    if(drag.active&&m.message==WM_KEYDOWN&&m.wParam==VK_ESCAPE){
+        finishHudDrag(false);return true;
+    }
     if(page)return handleSettingsInput(m);
     if(m.message==WM_LBUTTONDOWN){
         SendMessageW(mainWin,WM_CHANGEUISTATE,MAKEWPARAM(UIS_SET,UISF_HIDEFOCUS),0);
@@ -920,6 +968,9 @@ int WINAPI wWinMain(HINSTANCE h,HINSTANCE,LPWSTR args,int show){
     if(settingsWarning)updateFeedback(L"Could not read profiles. Using previous defaults.",orange);
     else if(soundWarning)updateFeedback(L"Sound missing. Using a built-in chime.",orange);
     ShowWindow(hwnd,show);configureMotion();UpdateWindow(hwnd);
+    // A verified installer handoff just completed a check. Only ordinary
+    // first-instance launches should start another background request.
+    if(!resuming&&prefs.checkOnLaunch)startCheck(true);
     MSG m{};
     while(GetMessageW(&m,nullptr,0,0)>0){
         if(handleInput(m))continue;

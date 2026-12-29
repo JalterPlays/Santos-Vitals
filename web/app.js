@@ -47,6 +47,10 @@ for(const [key,[values,def]] of Object.entries(options)){
   if(setting.selectedIndex<0)setting.value=def;
   prefs[key]=Number(setting.value);
   setting.onchange=()=>{
+    if(key==='hudCorner'){
+      hudPosition=null;
+      store('hudPosition','null');
+    }
     prefs[key]=Number(setting.value);
     store(key,prefs[key]);viewOverlays();
   };
@@ -267,6 +271,12 @@ volume.oninput();
 volume.onchange=()=>{store('volume',prefs.volume);if(prefs.chime)playback([0])};
 
 const hudView=$('#hudView'),hudTitle=$('#hudTitle');
+const savedHud=readObject('hudPosition');
+let hudPosition=pair(savedHud,n=>Number.isFinite(n)&&n>=0&&n<=1)?savedHud:null;
+let hudDrag=null;
+const customPosition=new Option('Custom','custom');
+customPosition.disabled=true;
+$('#hudCorner').add(customPosition);
 $('#mealIcon').src=images[0];$('#drinkIcon').src=images[1];
 const rows=images.map(src=>{
   const row=document.createElement('div');
@@ -280,27 +290,76 @@ function position(el,corner,size,opacity,shift=0){
   s.inset='auto';s[right?'right':'left']='14px';s[bottom?'bottom':'top']=14+shift+'px';
   s.setProperty('--origin',(right?'right':'left')+' '+(bottom?'bottom':'top'));
   s.setProperty('--alpha',opacity/100);
-  s.setProperty('--scale',Math.min(size/100,(innerWidth-34)/(el.offsetWidth||1)));
+  s.setProperty('--scale',Math.max(.1,Math.min(size/100,(document.documentElement.clientWidth-34)/(el.offsetWidth||1),
+    (innerHeight-28)/(el.offsetHeight||1))));
 }
+function placeHud([x,y]){
+  const rect=hudView.getBoundingClientRect();
+  const width=Math.max(0,document.documentElement.clientWidth-rect.width);
+  const height=Math.max(0,innerHeight-rect.height);
+  hudView.style.setProperty('--origin','left top');
+  hudView.style.inset=(y*height)+'px auto auto '+(x*width)+'px';
+}
+hudView.onpointerdown=e=>{
+  if(hudDrag||!e.isPrimary||e.button!==0)return;
+  e.preventDefault();
+  const r=hudView.getBoundingClientRect();
+  hudDrag={id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top};
+  hudView.setPointerCapture(e.pointerId);
+  hudView.classList.add('dragging');
+};
+hudView.onpointermove=e=>{
+  if(hudDrag?.id!==e.pointerId)return;
+  const r=hudView.getBoundingClientRect();
+  const ratio=(px,space)=>Math.max(0,Math.min(1,px/Math.max(1,space)));
+  hudDrag.pending=[ratio(e.clientX-hudDrag.x,document.documentElement.clientWidth-r.width),
+    ratio(e.clientY-hudDrag.y,innerHeight-r.height)];
+  placeHud(hudDrag.pending);
+};
+function finishHudDrag(commit){
+  if(!hudDrag)return;
+  const {id,pending}=hudDrag;
+  hudDrag=null;
+  if(hudView.hasPointerCapture(id))hudView.releasePointerCapture(id);
+  hudView.classList.remove('dragging');
+  if(commit&&pending){
+    hudPosition=pending;
+    store('hudPosition',JSON.stringify(hudPosition));
+  }
+  viewOverlays();
+}
+hudView.onpointerup=e=>{if(hudDrag?.id===e.pointerId)finishHudDrag(true)};
+hudView.onpointercancel=hudView.onlostpointercapture=e=>{
+  if(hudDrag?.id===e.pointerId)finishHudDrag(false);
+};
+window.addEventListener('blur',()=>finishHudDrag(false));
 function viewOverlays(){
   hudView.hidden=!prefs.hud;
   hudView.classList.toggle('rings',prefs.hudStyle===1);
   position(hudView,prefs.hudCorner,prefs.hudSize,prefs.hudOpacity);
+  customPosition.hidden=!hudPosition;
+  $('#hudCorner').value=hudPosition?'custom':prefs.hudCorner;
+  const location=hudDrag?.pending||hudPosition;
+  if(location)placeHud(location);
   const box=hudView.getBoundingClientRect(),frame=$('main').getBoundingClientRect();
   const reserve=prefs.hud&&box.left<frame.right&&box.right>frame.left;
-  document.body.classList.toggle('spaceTop',reserve&&prefs.hudCorner<2);
-  document.body.classList.toggle('spaceBottom',reserve&&prefs.hudCorner>=2);
+  document.body.classList.toggle('spaceTop',reserve&&box.top<=20);
+  document.body.classList.toggle('spaceBottom',reserve&&box.bottom>=innerHeight-20);
   document.body.style.setProperty('--space',Math.ceil(box.height)+26+'px');
   if(!toast.hidden){
     position(toast,prefs.alertCorner,prefs.alertSize,prefs.alertOpacity);
     if(!hudView.hidden){
       const a=hudView.getBoundingClientRect(),b=toast.getBoundingClientRect();
-      if(a.right>b.left&&b.right>a.left&&a.bottom>b.top&&a.top<b.bottom)
-        position(toast,prefs.alertCorner,prefs.alertSize,prefs.alertOpacity,a.height+10);
+      if(a.right>b.left&&b.right>a.left&&a.bottom>b.top&&a.top<b.bottom){
+        const shift=prefs.alertCorner&2?innerHeight-a.top:a.bottom;
+        position(toast,prefs.alertCorner,prefs.alertSize,prefs.alertOpacity,Math.min(shift,innerHeight-b.height-14));
+      }
     }
   }
 }
 window.addEventListener('resize',viewOverlays);
+// At startup the embedded art and fonts can finish loading after the first layout.
+new ResizeObserver(viewOverlays).observe(hudView);
 function hideToast(){
   clearTimeout(hideTimer);toast.hidden=true;
 }
@@ -536,6 +595,7 @@ function showBindings(){
 }
 $('#defaults').onclick=()=>{capture=-1;keys=defaults.slice();store('shortcuts',JSON.stringify(keys));showBindings()};
 document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&hudDrag){finishHudDrag(false);return}
   if(e.key==='Escape'&&!panel.hidden){
     if(capture>=0){capture=-1;showBindings();info.textContent='Shortcut unchanged.'}
     else closeSettings();
@@ -559,6 +619,7 @@ document.addEventListener('keydown',e=>{
   if(index===5)start.click();
   if(index===6)$('#mini').click();
 });
-serverList();viewOverlays();tick();
+serverList();tick();viewOverlays();
+document.fonts.ready.then(viewOverlays);
 setInterval(()=>{if(running)tick()},200);
 document.addEventListener('visibilitychange',tick);

@@ -18,7 +18,10 @@ std::string Preferences::encode() const{
         {"alertSize",alertSize},{"alertDuration",alertDuration},{"alertOpacity",alertOpacity},
         {"hudCorner",hudCorner},{"hudStyle",hudStyle},{"hudOpacity",hudOpacity},{"hudSize",hudSize},
         {"hud",hud},{"minTray",minTray},{"closeTray",closeTray},{"hotkeys",hotkeys},{"tone",tone},
+        {"checkOnLaunch",checkOnLaunch},
         {"wav",{utf8(wav[0]),utf8(wav[1])}}};
+    if(hudPosition.custom())j["hudPosition"]={{"display",utf8(hudPosition.display)},
+        {"x",hudPosition.x},{"y",hudPosition.y}};
     for(auto& p:profiles)j["profiles"].push_back({{"name",utf8(p.name)},{"minutes",p.minutes},{"enabled",p.enabled}});
     for(auto k:keys)j["keys"].push_back({k.mods,k.key});
     return j.dump(2);
@@ -57,6 +60,16 @@ bool Preferences::decode(const std::string& text){
         number("hudCorner",p.hudCorner,0,3);number("hudSize",p.hudSize,75,150);
         number("hudStyle",p.hudStyle,0,1);number("hudOpacity",p.hudOpacity,40,100);
         p.hud=j.value("hud",false);
+        p.checkOnLaunch=j.value("checkOnLaunch",true);
+        // A missing or stale placement should never cost a user their profiles.
+        const auto pos=j.find("hudPosition");
+        if(pos!=j.end()&&pos->is_object()&&pos->contains("display")&&pos->at("display").is_string()
+            &&pos->contains("x")&&pos->at("x").is_number()&&pos->contains("y")&&pos->at("y").is_number()){
+            auto display=wide(pos->at("display").get<std::string>());
+            double x=pos->at("x"),y=pos->at("y");
+            if(display.size()<32&&display.find(wchar_t(0))==std::wstring::npos&&x>=0&&x<=1&&y>=0&&y<=1)
+                p.hudPosition={display,x,y};
+        }
         p.minTray=j.value("minTray",true);p.closeTray=j.value("closeTray",false);
         p.hotkeys=j.value("hotkeys",false);
         for(int i=0;i<2;i++){

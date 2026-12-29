@@ -257,6 +257,42 @@ def test_web():
         click(hunger + '.save')
         page.reload()
         assert clocks() == ['30:00', '77:00']
+        click('#mini')
+        hud = find('#hudView')
+        def drag_hud(x, y, cancel=False):
+            box = hud.bounding_box()
+            page.mouse.move(box['x']+25, box['y']+18)
+            page.mouse.down()
+            page.mouse.move(x, y, steps=5)
+            if cancel:
+                page.keyboard.press('Escape')
+            page.mouse.up()
+            return hud.bounding_box()
+
+        moved = drag_hud(180, 312)
+        assert abs(moved['x']-155)<1 and abs(moved['y']-294)<1, moved
+        page.reload()
+        page.evaluate('document.fonts.ready')
+        restored = hud.bounding_box()
+        assert abs(restored['x']-155)<1 and abs(restored['y']-294)<1, restored
+        assert drag_hud(1, 1, cancel=True)==restored
+        edge = drag_hud(1199, 819)
+        assert abs(edge['x']+edge['width']-1200)<1 and abs(edge['y']+edge['height']-820)<1
+        click('#settings')
+        click('[data-tab="display"]')
+        assert find('#hudCorner').input_value()=='custom'
+        find('#hudSize').select_option('150')
+        find('#hudStyle').select_option('1')
+        for width in (320, 720, 1650):
+            page.set_viewport_size({'width':width, 'height':820})
+            page.wait_for_function('''() => {
+                const box = document.querySelector('#hudView').getBoundingClientRect()
+                return Math.abs(box.right-innerWidth)<1 && Math.abs(box.bottom-innerHeight)<1
+                       && box.left>=0 && box.top>=0 && document.body.scrollWidth<=innerWidth
+            }''')
+        find('#hudCorner').select_option('0')
+        page.reload()
+        assert hud.bounding_box()['x']==14 and hud.bounding_box()['y']==14
         assert not errors, errors
         browser.close()
 

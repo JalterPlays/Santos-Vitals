@@ -1,4 +1,5 @@
 #pragma once
+#include "hud_position.hpp"
 #include "timer.hpp"
 #include <string>
 #include <vector>
@@ -26,6 +27,8 @@ struct Preferences {
     std::array<std::wstring,2> wav{};
     int volume=75,alertCorner=3,alertSize=100,alertDuration=8,alertOpacity=100;
     int hudCorner=1,hudStyle=0,hudOpacity=85,hudSize=100;
+    HudPosition hudPosition;
+    bool checkOnLaunch=true;
     bool hud=false,minTray=true,closeTray=false,hotkeys=false;
     std::array<Shortcut,hotkeyCount> keys=defaultKeysRP;
 

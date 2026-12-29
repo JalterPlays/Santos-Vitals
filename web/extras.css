@@ -64,7 +64,10 @@ select{cursor:pointer;max-width:100%}
 #defaults{display:block;margin:10px 0 0 auto}
 input{accent-color:var(--accent)}
 #toast,#hudView{opacity:var(--alpha,1);transform-origin:var(--origin);scale:var(--scale,1)}
-#hudView{position:fixed;z-index:4;width:254px;color:#f4f6fb;background:#0d111a;border:1px solid #434e61;pointer-events:none;border-radius:13px;padding:9px 12px;font:13px Dial}
+#hudView{position:fixed;z-index:4;width:254px;color:#f4f6fb;background:#0d111a;border:1px solid #434e61;cursor:grab;touch-action:none;user-select:none;border-radius:13px;padding:9px 12px;font:13px Dial}
+#hudView>*{pointer-events:none}
+#hudView:hover,#hudView.dragging{border-color:var(--accent)}
+#hudView.dragging{cursor:grabbing}
 #hudTitle{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:5px;color:var(--accent);white-space:nowrap}
 #hudTitle:after{content:attr(data-name);color:#d4daea;font:13px Body;overflow:hidden;text-overflow:ellipsis}
 .hudRow{display:grid;align-items:center;gap:6px;grid-template-columns:28px 52px 1fr;color:var(--shade)}

@@ -12,6 +12,8 @@ enum class Stage {
 };
 
 struct Job {
+    explicit Job(bool onLaunch):automatic(onLaunch){}
+    const bool automatic;
     std::atomic<Stage> stage{Stage::Checking};
     std::optional<Release> release;
     std::string bytes;
@@ -19,7 +21,7 @@ struct Job {
 
 void fetch(Job& job) noexcept;
 bool matches(const Release& release, const std::string& bytes);
-Stage install(const Job& job, const Session& session, bool minimized);
+Stage install(const Job& job, const Session& session, WORD show);
 struct Handoff {
     HANDLE ready=nullptr;
     HANDLE proceed=nullptr;

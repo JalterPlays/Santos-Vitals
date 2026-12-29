@@ -1,4 +1,4 @@
-Santos Vitals v1.5.0 for Windows 10/11 (x64)
+Santos Vitals v1.6.0 for Windows 10/11 (x64)
 ============================================
 
 Save SantosVitals.exe in a writable folder and double-click it.
@@ -31,9 +31,13 @@ corner, size and opacity. For a custom chime, choose a local WAV file
 up to 5 seconds and 1 MB, 16-bit PCM, mono or stereo, 8 to 48 kHz.
 Keep the file in place. A missing file falls back to a built-in sound.
 
-Mini HUD shows bars or rings over your game. The HUD and alerts let
-mouse clicks through. Use borderless windowed mode if a full-screen
-game covers them. Motion follows the Windows animation setting.
+Mini HUD shows bars or rings over your game. With Santos Vitals in
+front, drag anywhere on the floating HUD, including to another monitor.
+Release to save or press Esc while dragging to cancel. To return to a
+corner, open Settings > HUD & tray > Position and choose one.
+Clicks pass through the HUD when you switch back to the game or
+minimize the app. Alerts always let clicks through. Use borderless
+windowed mode if a full-screen game covers them.
 
 Minimize sends the app to the tray by default. Click its icon to open
 it or right-click for controls. Close normally exits. If you enable
@@ -52,10 +56,15 @@ Tied timers snooze together. Unavailable keys can be reassigned.
 
 Updates and storage
 -------------------
-Check for updates verifies the latest stable Windows build from
-https://github.com/JalterPlays/Santos-Vitals/releases and installs it
-in place. The app reopens with your running or paused timers intact.
-Only the update button starts a network request.
+On launch the app checks for a new stable Windows build at
+https://github.com/JalterPlays/Santos-Vitals/releases in the background.
+New releases are verified and installed automatically. Finish any edits
+and return to the dashboard to allow the restart. The app reopens with
+your running or paused timers intact. Reminders still work offline.
+
+To use manual updates only, turn off Check for updates on launch in
+Settings > HUD & tray. The dashboard update button is always available
+between checks.
 
 A versioned .bak file beside the EXE preserves your previous version.
 For manual recovery, close the app and rename that backup to an unused
